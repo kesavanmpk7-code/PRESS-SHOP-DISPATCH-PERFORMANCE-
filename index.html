@@ -486,7 +486,8 @@
           } else if (ch === ",") {
             row.push(val.trim());
             val = "";
-          } else if (ch === "" && next === "
+          } else if (ch === "
+" && next === "
 ") {
             row.push(val.trim());
             rows.push(row);
@@ -494,7 +495,8 @@
             val = "";
             i++;
           } else if (ch === "
-" || ch === "") {
+" || ch === "
+") {
             row.push(val.trim());
             rows.push(row);
             row = [];
