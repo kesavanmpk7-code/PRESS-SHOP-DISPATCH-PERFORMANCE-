@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dispatch Plan vs Actual — Auto-Month TV & Mobile Dashboard</title>
+  <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+  <style>
+    :root {
+      --bg: #070b14;
+      --surface: #111827;
+      --surface-2: #1e293b;
+      --border: #263244;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --blue: #3b82f6;
+      --cyan: #06b6d4;
+      --green: #22c55e;
+      --green-bg: rgba(34, 197, 94, 0.22);
+      --red: #ef4444;
+      --red-bg: rgba(239, 68, 68, 0.24);
+      --yellow: #eab308;
+      --yellow-bg: rgba(234, 179, 8, 0.25);
+      --purple: #a855f7;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      padding: 12px 16px;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      border-bottom: 2px solid var(--border);
+      padding-bottom: 10px;
+      margin-bottom: 10px;
+    }
+    .brand h1 { font-size: clamp(1.1rem, 2vw, 1.5rem); letter-spacing: 0.4px; }
+    .brand small { color: var(--cyan); font-size: 0.85rem; font-weight: 600; display: block; margin-top: 2px; }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .nav-btn, select.ctrl-sel {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 7px 11px;
+      border-radius: 6px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .nav-btn.active { background: var(--blue); border-color: var(--blue); color: #fff; }
+    select.ctrl-sel.month-active { border-color: var(--cyan); color: #38bdf8; }
+    .clock-pill {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--surface-2);
+      padding: 7px 12px;
+      border-radius: 999px;
+      font-size: 0.84rem;
+      border: 1px solid var(--border);
+    }
+    .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--green); box-shadow: 0 0 8px var(--green); }
+    .progress-bar-wrap { width: 100%; height: 3px; background: var(--surface-2); margin-bottom: 12px; border-radius: 2px; overflow: hidden; }
+    .progress-bar-fill { height: 100%; background: var(--cyan); width: 0%; transition: width 0.25s linear; }
+
+    .screen { display: none; flex: 1; flex-direction: column; gap: 14px; }
+    .screen.active { display: flex; }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 14px;
+    }
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 18px;
+      border-top: 4px solid var(--blue);
+      cursor: pointer;
+      transition: transform 0.15s, border-color 0.15s;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .kpi-card:hover { transform: translateY(-2px); border-color: var(--cyan); }
+    .kpi-card.green { border-top-color: var(--green); }
+    .kpi-card.cyan { border-top-color: var(--cyan); }
+    .kpi-card.purple { border-top-color: var(--purple); }
+    .kpi-card.amber { border-top-color: var(--yellow); }
+    .kpi-card.red { border-top-color: var(--red); }
+    .kpi-title { font-size: 0.85rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; font-weight: 600; }
+    .kpi-value { font-size: clamp(2rem, 3.4vw, 2.9rem); font-weight: 800; margin: 6px 0; }
+    .kpi-card.green .kpi-value { color: #4ade80; }
+    .kpi-card.cyan .kpi-value { color: #38bdf8; }
+    .kpi-card.purple .kpi-value { color: #c084fc; }
+    .kpi-card.amber .kpi-value { color: #facc15; }
+    .kpi-card.red .kpi-value { color: #f87171; }
+    .kpi-hint { font-size: 0.78rem; color: #64748b; display: flex; justify-content: space-between; }
+
+    .compare-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 14px;
+    }
+    .compare-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 18px;
+    }
+    .compare-box h3 { font-size: 0.92rem; color: var(--cyan); margin-bottom: 10px; text-transform: uppercase; letter-spacing: 0.5px; }
+    .stat-pair { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; text-align: center; }
+    .stat-item { background: var(--surface-2); padding: 12px 8px; border-radius: 8px; }
+    .stat-item span { display: block; font-size: 0.76rem; color: var(--muted); margin-bottom: 4px; }
+    .stat-item strong { font-size: clamp(1.2rem, 2.2vw, 1.75rem); }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      min-height: 0;
+    }
+    .panel-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .panel-head h2 { font-size: 1rem; text-transform: uppercase; color: #e2e8f0; }
+    .legend { display: flex; flex-wrap: wrap; gap: 10px; font-size: 0.78rem; }
+    .leg-item { display: flex; align-items: center; gap: 5px; }
+    .swatch { width: 13px; height: 13px; border-radius: 3px; display: inline-block; }
+    .table-scroll { overflow: auto; flex: 1; max-height: 72vh; border: 1px solid var(--border); border-radius: 8px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
+    th, td { padding: 7px 8px; border: 1px solid var(--border); white-space: nowrap; }
+    th { background: var(--surface-2); color: #cbd5e1; position: sticky; top: 0; z-index: 2; font-size: 0.76rem; text-transform: uppercase; }
+    .sticky-col { position: sticky; left: 0; background: var(--surface); z-index: 1; }
+    th.sticky-col { background: var(--surface-2); z-index: 3; }
+    .num { text-align: right; font-variant-numeric: tabular-nums; }
+    .center { text-align: center; }
+
+    .cell-green { background: var(--green-bg); color: #4ade80; font-weight: 700; text-align: center; }
+    .cell-red { background: var(--red-bg); color: #f87171; font-weight: 700; text-align: center; }
+    .cell-yellow { background: var(--yellow-bg); color: #facc15; font-weight: 800; text-align: center; border: 1px solid var(--yellow) !important; }
+    .cell-empty { color: #475569; text-align: center; }
+
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.8);
+      z-index: 50;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-box {
+      background: var(--surface);
+      border: 1px solid var(--cyan);
+      border-radius: 12px;
+      width: 100%;
+      max-width: 1050px;
+      max-height: 86vh;
+      display: flex;
+      flex-direction: column;
+      padding: 18px;
+    }
+    .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .close-btn { background: var(--red); color: #fff; border: none; padding: 6px 12px; border-radius: 6px; font-weight: 700; cursor: pointer; }
+
+    @media (max-width: 768px) {
+      body { padding: 8px 10px; }
+      .kpi-value { font-size: 1.85rem; }
+      th, td { padding: 6px 5px; font-size: 0.76rem; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <h1>DISPATCH PLAN VS ACTUAL — <span id="monthLabel" style="color:var(--cyan);">DEC-26</span></h1>
+    <small>Active Date: <span id="activeDateLabel">16-Dec-26</span> | Yesterday: <span id="yestDateLabel">15-Dec-26</span></small>
+  </div>
+
+  <div class="controls">
+    <select id="monthSelect" class="ctrl-sel month-active" onchange="onMonthChange()" title="Auto-detects current month or switch manually">
+      <option value="AUTO">Month: Auto (Current)</option>
+    </select>
+
+    <button class="nav-btn active" onclick="goScreen(0)">1. Summary</button>
+    <button class="nav-btn" onclick="goScreen(1)">2. All Parts Plan vs Act</button>
+    <button class="nav-btn" onclick="goScreen(2)">3. Supply Matrix (1–31)</button>
+
+    <select id="rotateSelect" class="ctrl-sel" onchange="resetRotationTimer()" title="Auto-Rotate Screen Interval">
+      <option value="10">Rotate: 10s</option>
+      <option value="15" selected>Rotate: 15s</option>
+      <option value="30">Rotate: 30s</option>
+      <option value="60">Rotate: 60s</option>
+      <option value="0">Pause Rotation</option>
+    </select>
+
+    <div class="clock-pill">
+      <span class="dot"></span>
+      <span id="liveClock">--:--:--</span>
+    </div>
+  </div>
+</header>
+
+<div class="progress-bar-wrap"><div class="progress-bar-fill" id="rotateProgress"></div></div>
+
+<section id="screen0" class="screen active">
+  <div class="summary-grid">
+    <div class="kpi-card purple" onclick="openDrilldown('customers')">
+      <div class="kpi-title">1. No. of Customers</div>
+      <div class="kpi-value" id="sumCustomers">0</div>
+      <div class="kpi-hint"><span>Active Customers</span><span>Click for details →</span></div>
+    </div>
+
+    <div class="kpi-card" onclick="openDrilldown('allParts')">
+      <div class="kpi-title">2. No. of Parts</div>
+      <div class="kpi-value" id="sumParts">0</div>
+      <div class="kpi-hint"><span>Total Master Parts</span><span>Click for details →</span></div>
+    </div>
+
+    <div class="kpi-card cyan" onclick="openDrilldown('models')">
+      <div class="kpi-title">3. No. of Models</div>
+      <div class="kpi-value" id="sumModels">0</div>
+      <div class="kpi-hint"><span>Distinct Product Models</span><span>Click for details →</span></div>
+    </div>
+
+    <div class="kpi-card green" onclick="openDrilldown('plannedParts')">
+      <div class="kpi-title">4. Planned Parts (This Month)</div>
+      <div class="kpi-value" id="sumPlanned">0</div>
+      <div class="kpi-hint"><span>Parts with Monthly Plan &gt; 0</span><span>Click for details →</span></div>
+    </div>
+
+    <div class="kpi-card amber" onclick="openDrilldown('needProd')">
+      <div class="kpi-title">5. Parts Need Production</div>
+      <div class="kpi-value" id="sumNeedProd">0</div>
+      <div class="kpi-hint"><span>Monthly Plan &gt; Current Stock</span><span>Click for details →</span></div>
+    </div>
+
+    <div class="kpi-card red" onclick="openDrilldown('shortToday')">
+      <div class="kpi-title">6. Short vs Today Dispatch Plan</div>
+      <div class="kpi-value" id="sumShortToday">0</div>
+      <div class="kpi-hint"><span>Current Stock &lt; Today Plan</span><span>Click for details →</span></div>
+    </div>
+  </div>
+
+  <div class="compare-grid">
+    <div class="compare-box">
+      <h3>Today Plan vs Actual (<span id="boxTodayDate">16-Dec-26</span>)</h3>
+      <div class="stat-pair">
+        <div class="stat-item"><span>Today Plan Qty</span><strong id="tPlanQty" style="color:#38bdf8;">0</strong></div>
+        <div class="stat-item"><span>Today Actual Qty</span><strong id="tActQty" style="color:#4ade80;">0</strong></div>
+        <div class="stat-item"><span>Today DP %</span><strong id="tDpPct" style="color:#facc15;">0%</strong></div>
+      </div>
+    </div>
+
+    <div class="compare-box">
+      <h3>Yesterday Plan vs Actual (<span id="boxYestDate">15-Dec-26</span>)</h3>
+      <div class="stat-pair">
+        <div class="stat-item"><span>Yesterday Plan Qty</span><strong id="yPlanQty" style="color:#38bdf8;">0</strong></div>
+        <div class="stat-item"><span>Yesterday Actual Qty</span><strong id="yActQty" style="color:#4ade80;">0</strong></div>
+        <div class="stat-item"><span>Yesterday DP %</span><strong id="yDpPct" style="color:#facc15;">0%</strong></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="screen1" class="screen">
+  <div class="panel">
+    <div class="panel-head">
+      <h2>All Parts — Monthly, Yesterday & Today Plan vs Actual</h2>
+      <span style="font-size:0.84rem; color:var(--muted);" id="screen2MonthTag">Showing active month</span>
+    </div>
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th class="sticky-col">S.No</th>
+            <th>Customer</th>
+            <th>PT Code</th>
+            <th>Part Number</th>
+            <th>Part Name</th>
+            <th>Model</th>
+            <th class="num">Stock</th>
+            <th class="num">SPQ</th>
+            <th class="num">Month Plan</th>
+            <th class="num">Month Act</th>
+            <th class="num">DP %</th>
+            <th class="num">Yest Plan</th>
+            <th class="num">Yest Act</th>
+            <th class="num">Today Plan</th>
+            <th class="num">Today Act</th>
+            <th class="num">Prod Req</th>
+          </tr>
+        </thead>
+        <tbody id="allPartsBody"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section id="screen2" class="screen">
+  <div class="panel">
+    <div class="panel-head">
+      <h2>Quick Supply Matrix (Dates 1 to 31)</h2>
+      <div class="legend">
+        <div class="leg-item"><span class="swatch" style="background:var(--green-bg); border:1px solid var(--green);"></span> 100%+ Dispatched (Plan Value)</div>
+        <div class="leg-item"><span class="swatch" style="background:var(--red-bg); border:1px solid var(--red);"></span> Not / Under Dispatched</div>
+        <div class="leg-item"><span class="swatch" style="background:var(--yellow-bg); border:1px solid var(--yellow);"></span> Today Stock Short for Dispatch</div>
+      </div>
+    </div>
+    <div class="table-scroll">
+      <table id="supplyMatrixTable">
+        <thead id="matrixHead"></thead>
+        <tbody id="matrixBody"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<div id="drillModal" class="modal-backdrop" onclick="if(event.target===this) closeModal()">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h3 id="modalTitle" style="color:var(--cyan); text-transform:uppercase;">Details</h3>
+      <button class="close-btn" onclick="closeModal()">✕ Close</button>
+    </div>
+    <div class="table-scroll">
+      <table>
+        <thead id="modalHead"></thead>
+        <tbody id="modalBody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script>
+  // PASTE YOUR PUBLISHED GOOGLE SHEET CSV URL BELOW:
+  const BASE_PUBLISHED_CSV_URL = "PASTE_YOUR_PUBLISHED_CSV_URL_HERE";
+
+  // Map each month tab's GID (found in the URL when you click each tab in Google Sheets)
+  const MONTH_TAB_GIDS = {
+    "Dec-26": "0",
+    "Jan-27": "123456789",
+    "Feb-27": "987654321",
+    "Mar-27": "112233445"
+  };
+
+  let partsData = [];
+  let activeMonthKey = "Dec-26";
+  let activeDayNum = 16;
+  let yestDayNum = 15;
+  let currentScreen = 0;
+  let elapsedSec = 0;
+
+  const monthSel = document.getElementById('monthSelect');
+  Object.keys(MONTH_TAB_GIDS).forEach(mKey => {
+    const opt = document.createElement('option');
+    opt.value = mKey;
+    opt.innerText = `Sheet: ${mKey}`;
+    monthSel.appendChild(opt);
+  });
+
+  function getCurrentCalendarMonthKey() {
+    const now = new Date();
+    const mon = now.toLocaleString('en-US', { month: 'short' });
+    const yr = String(now.getFullYear()).slice(-2);
+    return `${mon}-${yr}`;
+  }
+
+  function resolveTargetMonthKey() {
+    const selected = monthSel.value;
+    if (selected !== "AUTO") return selected;
+    const calKey = getCurrentCalendarMonthKey();
+    return MONTH_TAB_GIDS[calKey] ? calKey : Object.keys(MONTH_TAB_GIDS)[0];
+  }
+
+  function buildMonthCsvUrl(monthKey) {
+    if (!BASE_PUBLISHED_CSV_URL.startsWith('http')) return null;
+    const gid = MONTH_TAB_GIDS[monthKey];
+    const url = new URL(BASE_PUBLISHED_CSV_URL);
+    if (gid !== undefined && gid !== "") {
+      url.searchParams.set("gid", gid);
+      url.searchParams.set("single", "true");
+    }
+    url.searchParams.set("output", "csv");
+    url.searchParams.set("t", Date.now());
+    return url.toString();
+  }
+
+  function onMonthChange() {
+    loadSheetData();
+  }
+
+  let lastCheckedCalMonth = getCurrentCalendarMonthKey();
+  setInterval(() => {
+    const now = new Date();
+    document.getElementById('liveClock').innerText =
+      now.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) + ' | ' + now.toLocaleTimeString();
+
+    const currentCalMonth = getCurrentCalendarMonthKey();
+    if (currentCalMonth !== lastCheckedCalMonth) {
+      lastCheckedCalMonth = currentCalMonth;
+      if (monthSel.value === "AUTO") loadSheetData();
+    }
+  }, 1000);
+
+  function goScreen(idx) {
+    currentScreen = idx;
+    elapsedSec = 0;
+    document.querySelectorAll('.screen').forEach((s, i) => s.classList.toggle('active', i === idx));
+    document.querySelectorAll('.nav-btn').forEach((b, i) => b.classList.toggle('active', i === idx));
+    document.getElementById('rotateProgress').style.width = '0%';
+  }
+
+  function resetRotationTimer() {
+    elapsedSec = 0;
+    document.getElementById('rotateProgress').style.width = '0%';
+  }
+
+  setInterval(() => {
+    const interval = Number(document.getElementById('rotateSelect').value);
+    if (interval <= 0 || document.getElementById('drillModal').classList.contains('open')) return;
+    elapsedSec += 0.25;
+    document.getElementById('rotateProgress').style.width = Math.min((elapsedSec / interval) * 100, 100) + '%';
+    if (elapsedSec >= interval) {
+      goScreen((currentScreen + 1) % 3);
+    }
+  }, 250);
+
+  function parseSheet(matrix, monthKey) {
+    const row0 = matrix[0] || [];
+    const row1 = matrix[1] || [];
+
+    const displayMonth = (row0[6] && row0[6].trim()) ? row0[6].trim().toUpperCase() : monthKey.toUpperCase();
+    document.getElementById('monthLabel').innerText = displayMonth;
+    document.getElementById('screen2MonthTag').innerText = `Active Sheet: ${displayMonth}`;
+
+    const now = new Date();
+    let activeDateStr = `${String(now.getDate()).padStart(2, '0')}-${monthKey}`;
+    activeDayNum = now.getDate();
+
+    if (row0[73] && row0[73].includes('/')) {
+      const d = new Date(row0[73]);
+      if (!isNaN(d)) {
+        activeDayNum = d.getDate();
+        const mon = d.toLocaleString('en-US', { month: 'short' });
+        const yr = String(d.getFullYear()).slice(-2);
+        activeDateStr = `${String(activeDayNum).padStart(2, '0')}-${mon}-${yr}`;
+      }
+    }
+    yestDayNum = activeDayNum > 1 ? activeDayNum - 1 : 1;
+
+    let firstDayCol = row1.findIndex(h => h && h.trim().startsWith('01-'));
+    if (firstDayCol === -1) firstDayCol = 12;
+
+    const yestStr = row1[firstDayCol + (yestDayNum - 1) * 2] || `${String(yestDayNum).padStart(2, '0')}-${monthKey}`;
+    document.getElementById('activeDateLabel').innerText = activeDateStr;
+    document.getElementById('yestDateLabel').innerText = yestStr;
+    document.getElementById('boxTodayDate').innerText = activeDateStr;
+    document.getElementById('boxYestDate').innerText = yestStr;
+
+    const parsed = [];
+    for (let i = 2; i < matrix.length; i++) {
+      const r = matrix[i];
+      if (!r || !r[2]) continue;
+
+      const sno = r[0] || (i - 1);
+      const customer = (r[1] || 'Unknown').trim();
+      const partNo = (r[2] || '').trim();
+      const ptCode = (r[3] || '').trim();
+      const partName = (r[4] || '').trim();
+      const model = (r[5] || '').trim();
+      const stock = Number(String(r[6] || 0).replace(/,/g, '')) || 0;
+      const spq = Number(String(r[7] || 0).replace(/,/g, '')) || 0;
+      const forecast = Number(String(r[8] || 0).replace(/,/g, '')) || 0;
+      const monthPlan = Number(String(r[9] || 0).replace(/,/g, '')) || 0;
+      const monthAct = Number(String(r[10] || 0).replace(/,/g, '')) || 0;
+
+      const days = [];
+      for (let d = 1; d <= 31; d++) {
+        const pCol = firstDayCol + (d - 1) * 2;
+        const aCol = pCol + 1;
+        const pVal = Number(String(r[pCol] || 0).replace(/,/g, '')) || 0;
+        const aVal = Number(String(r[aCol] || 0).replace(/,/g, '')) || 0;
+        days.push({ day: d, plan: pVal, act: aVal });
+      }
+
+      const todayObj = days[activeDayNum - 1] || { plan: 0, act: 0 };
+      const yestObj = days[yestDayNum - 1] || { plan: 0, act: 0 };
+      const prodReq = Math.max(0, monthPlan - stock);
+
+      parsed.push({
+        sno, customer, partNo, ptCode, partName, model,
+        stock, spq, forecast, monthPlan, monthAct,
+        dp: monthPlan > 0 ? Math.round((monthAct / monthPlan) * 100) : 0,
+        todayPlan: todayObj.plan,
+        todayAct: todayObj.act,
+        yestPlan: yestObj.plan,
+        yestAct: yestObj.act,
+        prodReq,
+        days
+      });
+    }
+
+    partsData = parsed;
+    renderAllScreens();
+  }
+
+  function renderAllScreens() {
+    const customers = [...new Set(partsData.map(p => p.customer).filter(Boolean))];
+    const models = [...new Set(partsData.map(p => p.model).filter(Boolean))];
+    const plannedParts = partsData.filter(p => p.monthPlan > 0);
+    const needProdParts = partsData.filter(p => p.monthPlan > p.stock);
+    const shortTodayParts = partsData.filter(p => p.todayPlan > 0 && p.stock < p.todayPlan);
+
+    document.getElementById('sumCustomers').innerText = customers.length;
+    document.getElementById('sumParts').innerText = partsData.length;
+    document.getElementById('sumModels').innerText = models.length;
+    document.getElementById('sumPlanned').innerText = plannedParts.length;
+    document.getElementById('sumNeedProd').innerText = needProdParts.length;
+    document.getElementById('sumShortToday').innerText = shortTodayParts.length;
+
+    const tPlan = partsData.reduce((s, p) => s + p.todayPlan, 0);
+    const tAct = partsData.reduce((s, p) => s + p.todayAct, 0);
+    const yPlan = partsData.reduce((s, p) => s + p.yestPlan, 0);
+    const yAct = partsData.reduce((s, p) => s + p.yestAct, 0);
+
+    document.getElementById('tPlanQty').innerText = tPlan.toLocaleString();
+    document.getElementById('tActQty').innerText = tAct.toLocaleString();
+    document.getElementById('tDpPct').innerText = tPlan ? ((tAct / tPlan) * 100).toFixed(1) + '%' : '0%';
+
+    document.getElementById('yPlanQty').innerText = yPlan.toLocaleString();
+    document.getElementById('yActQty').innerText = yAct.toLocaleString();
+    document.getElementById('yDpPct').innerText = yPlan ? ((yAct / yPlan) * 100).toFixed(1) + '%' : '0%';
+
+    document.getElementById('allPartsBody').innerHTML = partsData.map(p => `
+      <tr>
+        <td class="sticky-col center">${p.sno}</td>
+        <td>${p.customer}</td>
+        <td><b>${p.ptCode}</b></td>
+        <td>${p.partNo}</td>
+        <td>${p.partName}</td>
+        <td style="color:var(--cyan);">${p.model}</td>
+        <td class="num" style="color:${p.stock < p.todayPlan ? '#facc15' : '#f8fafc'}; font-weight:700;">${p.stock.toLocaleString()}</td>
+        <td class="num">${p.spq.toLocaleString()}</td>
+        <td class="num">${p.monthPlan.toLocaleString()}</td>
+        <td class="num"><b>${p.monthAct.toLocaleString()}</b></td>
+        <td class="num" style="color:${p.dp >= 100 ? '#4ade80' : '#f87171'}; font-weight:700;">${p.dp}%</td>
+        <td class="num">${p.yestPlan.toLocaleString()}</td>
+        <td class="num">${p.yestAct.toLocaleString()}</td>
+        <td class="num">${p.todayPlan.toLocaleString()}</td>
+        <td class="num">${p.todayAct.toLocaleString()}</td>
+        <td class="num" style="color:${p.prodReq > 0 ? '#fbbf24' : '#64748b'}; font-weight:700;">${p.prodReq.toLocaleString()}</td>
+      </tr>
+    `).join('');
+
+    let headHtml = `<tr>
+      <th class="sticky-col">S.No</th>
+      <th>Part Name</th>
+      <th>Part Number</th>
+      <th>PT Code</th>
+      <th class="num">Opening Stock</th>`;
+    for (let d = 1; d <= 31; d++) {
+      headHtml += `<th class="center" style="${d === activeDayNum ? 'background:#1d4ed8;color:#fff;' : ''}">${d}</th>`;
+    }
+    headHtml += `</tr>`;
+    document.getElementById('matrixHead').innerHTML = headHtml;
+
+    document.getElementById('matrixBody').innerHTML = partsData.map(p => {
+      let rowHtml = `<tr>
+        <td class="sticky-col center">${p.sno}</td>
+        <td>${p.partName}</td>
+        <td>${p.partNo}</td>
+        <td><b>${p.ptCode}</b></td>
+        <td class="num"><b>${p.stock.toLocaleString()}</b></td>`;
+
+      p.days.forEach(dObj => {
+        if (dObj.plan <= 0 && dObj.act <= 0) {
+          rowHtml += `<td class="cell-empty">-</td>`;
+        } else if (dObj.day === activeDayNum && p.stock < dObj.plan && dObj.act < dObj.plan) {
+          rowHtml += `<td class="cell-yellow" title="Stock (${p.stock}) < Today Plan (${dObj.plan})">${dObj.plan}</td>`;
+        } else if (dObj.plan > 0 && dObj.act >= dObj.plan) {
+          rowHtml += `<td class="cell-green" title="Actual: ${dObj.act} / Plan: ${dObj.plan}">${dObj.plan}</td>`;
+        } else {
+          rowHtml += `<td class="cell-red" title="Actual: ${dObj.act} / Plan: ${dObj.plan}">${dObj.plan || dObj.act}</td>`;
+        }
+      });
+
+      rowHtml += `</tr>`;
+      return rowHtml;
+    }).join('');
+  }
+
+  function openDrilldown(type) {
+    const titleEl = document.getElementById('modalTitle');
+    const headEl = document.getElementById('modalHead');
+    const bodyEl = document.getElementById('modalBody');
+
+    if (type === 'customers') {
+      titleEl.innerText = 'Customer Summary Breakdown';
+      headEl.innerHTML = '<tr><th>Customer</th><th class="num">Total Parts</th><th class="num">Month Plan</th><th class="num">Month Actual</th><th class="num">DP %</th></tr>';
+      const custs = [...new Set(partsData.map(p => p.customer))];
+      bodyEl.innerHTML = custs.map(c => {
+        const list = partsData.filter(p => p.customer === c);
+        const mp = list.reduce((s, x) => s + x.monthPlan, 0);
+        const ma = list.reduce((s, x) => s + x.monthAct, 0);
+        return `<tr><td><b>${c}</b></td><td class="num">${list.length}</td><td class="num">${mp.toLocaleString()}</td><td class="num">${ma.toLocaleString()}</td><td class="num">${mp ? ((ma/mp)*100).toFixed(1)+'%' : '0%'}</td></tr>`;
+      }).join('');
+    } else if (type === 'models') {
+      titleEl.innerText = 'Model Summary Breakdown';
+      headEl.innerHTML = '<tr><th>Model</th><th class="num">Total Parts</th><th class="num">Month Plan</th><th class="num">Month Actual</th><th class="num">DP %</th></tr>';
+      const mods = [...new Set(partsData.map(p => p.model))];
+      bodyEl.innerHTML = mods.map(m => {
+        const list = partsData.filter(p => p.model === m);
+        const mp = list.reduce((s, x) => s + x.monthPlan, 0);
+        const ma = list.reduce((s, x) => s + x.monthAct, 0);
+        return `<tr><td><b>${m}</b></td><td class="num">${list.length}</td><td class="num">${mp.toLocaleString()}</td><td class="num">${ma.toLocaleString()}</td><td class="num">${mp ? ((ma/mp)*100).toFixed(1)+'%' : '0%'}</td></tr>`;
+      }).join('');
+    } else {
+      let filtered = partsData;
+      if (type === 'plannedParts') {
+        titleEl.innerText = 'Planned Parts This Month (Plan > 0)';
+        filtered = partsData.filter(p => p.monthPlan > 0);
+      } else if (type === 'needProd') {
+        titleEl.innerText = 'Parts Needing Production (Monthly Plan > Current Stock)';
+        filtered = partsData.filter(p => p.monthPlan > p.stock);
+      } else if (type === 'shortToday') {
+        titleEl.innerText = `Short Stock Against Today's Dispatch Plan (Day ${activeDayNum})`;
+        filtered = partsData.filter(p => p.todayPlan > 0 && p.stock < p.todayPlan);
+      } else {
+        titleEl.innerText = 'All Master Parts List';
+      }
+
+      headEl.innerHTML = '<tr><th>PT Code</th><th>Part Number</th><th>Part Name</th><th>Model</th><th class="num">Current Stock</th><th class="num">Month Plan</th><th class="num">Today Plan</th><th class="num">Shortage / Prod Req</th></tr>';
+      bodyEl.innerHTML = filtered.map(p => {
+        const diff = type === 'shortToday' ? (p.todayPlan - p.stock) : p.prodReq;
+        return `<tr>
+          <td><b>${p.ptCode}</b></td><td>${p.partNo}</td><td>${p.partName}</td><td>${p.model}</td>
+          <td class="num">${p.stock.toLocaleString()}</td>
+          <td class="num">${p.monthPlan.toLocaleString()}</td>
+          <td class="num">${p.todayPlan.toLocaleString()}</td>
+          <td class="num" style="color:#f87171;font-weight:700;">${Math.max(0, diff).toLocaleString()}</td>
+        </tr>`;
+      }).join('');
+    }
+
+    document.getElementById('drillModal').classList.add('open');
+  }
+
+  function closeModal() {
+    document.getElementById('drillModal').classList.remove('open');
+  }
+
+  function loadSheetData() {
+    activeMonthKey = resolveTargetMonthKey();
+    const csvUrl = buildMonthCsvUrl(activeMonthKey);
+
+    if (!csvUrl) {
+      const isJan = activeMonthKey === "Jan-27";
+      const sample = [
+        Array(74).fill('').map((_, i) => i === 6 ? activeMonthKey.toUpperCase() : (i === 73 ? (isJan ? '01/15/2027' : '12/15/2026') : '')),
+        ['S.No','Customer','Part Number','PT Code','Part Name','Model','Current Stock','SPQ',activeMonthKey,'Total','Total','%',
+         `01-${activeMonthKey}`,`01-${activeMonthKey}`,`02-${activeMonthKey}`,`02-${activeMonthKey}`,`03-${activeMonthKey}`,`03-${activeMonthKey}`,
+         `04-${activeMonthKey}`,`04-${activeMonthKey}`,`05-${activeMonthKey}`,`05-${activeMonthKey}`,`06-${activeMonthKey}`,`06-${activeMonthKey}`,
+         `07-${activeMonthKey}`,`07-${activeMonthKey}`,`08-${activeMonthKey}`,`08-${activeMonthKey}`,`09-${activeMonthKey}`,`09-${activeMonthKey}`,
+         `10-${activeMonthKey}`,`10-${activeMonthKey}`,`11-${activeMonthKey}`,`11-${activeMonthKey}`,`12-${activeMonthKey}`,`12-${activeMonthKey}`,
+         `13-${activeMonthKey}`,`13-${activeMonthKey}`,`14-${activeMonthKey}`,`14-${activeMonthKey}`,`15-${activeMonthKey}`,`15-${activeMonthKey}`],
+        ['1','Daikin','1P770887-1','PT0542','Partition Plate (WITHOUT HOLE) - NEW','SF2','350','175','5000','1231','101','8%','100','100','','','','','','','','','','','','','','','','','','','','','','','','','400','0','500','101'],
+        ['2','Daikin','1P439170-1 G','PT0381','Installation Plate','BMSW','679','550','5000','526','229','44%','','','','','','','','','','','','','','','','','','','','','','','','','','','152','116','112','113'],
+        ['3','Daikin','1P482364-1 D','PT0383','Shield Plate (1) (FG)','BMSW','400','25','5000','1281','277','22%','','','','','','','','','','','','','','','','','','','','','','','','','','','443','160','497','117'],
+        ['9','Daikin','2P482358-1 A','PT0388','Plate Finned Coil Front Tube P','BMSW','575','600','5000','434','332','76%','','','','','','','','','','','','','','','','','','','','','','','','','','','122','160','114','172'],
+        ['16','Daikin','2P514052-1','PT0678','FAN TOP PLATE ASSY','VRV-D','636','60','5000','810','288','36%','','','','','','','','','','','','','','','','','','','','','','','','','','','217','128','315','160'],
+        ['20','Daikin','3P575556-1','PT0633','INSTALLATION LEG','BMS-N','916','5000','5000','884','285','32%','','','','','','','','','','','','','','','','','','','','','','','','','','','186','170','485','115']
+      ];
+      parseSheet(sample, activeMonthKey);
+      return;
+    }
+
+    Papa.parse(csvUrl, {
+      download: true,
+      header: false,
+      complete: (res) => parseSheet(res.data, activeMonthKey)
+    });
+  }
+
+  loadSheetData();
+  setInterval(loadSheetData, 45000);
+</script>
+</body>
+</html>
