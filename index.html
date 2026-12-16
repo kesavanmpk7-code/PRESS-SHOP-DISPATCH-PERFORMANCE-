@@ -510,6 +510,42 @@
     .col-stock { width:58px; }
     .matrix-legend { display:flex; gap:12px; flex-wrap:wrap; align-items:center; font-size:.78rem; color:#111827; margin-top:.45rem; }
 
+
+    /* Supply matrix status colours and alternating row separation */
+    table.matrix-table thead th.col-stock {
+      white-space: normal !important;
+      line-height: 1.12 !important;
+      min-width: 58px;
+    }
+    table.matrix-table tbody tr:nth-child(odd) td {
+      background-color: #f8fafc;
+      border-bottom: 2px solid #cbd5e1;
+    }
+    table.matrix-table tbody tr:nth-child(even) td {
+      background-color: #eaf0f6;
+      border-bottom: 2px solid #94a3b8;
+    }
+    table.matrix-table tbody td.coverage-green {
+      background: #bbf7d0 !important;
+      color: #14532d !important;
+      font-weight: 800 !important;
+    }
+    table.matrix-table tbody td.coverage-purple {
+      background: #e9d5ff !important;
+      color: #6b21a8 !important;
+      font-weight: 800 !important;
+    }
+    table.matrix-table tbody td.coverage-red {
+      background: #fecaca !important;
+      color: #991b1b !important;
+      font-weight: 800 !important;
+    }
+    table.matrix-table tbody td.coverage-green,
+    table.matrix-table tbody td.coverage-purple,
+    table.matrix-table tbody td.coverage-red {
+      border-bottom: 2px solid rgba(71,85,105,.35) !important;
+    }
+
     .legend-dot {
       display: inline-block;
       width: 10px;
@@ -785,8 +821,9 @@
           </table>
         </div>
         <div class="matrix-legend">
-          <span><span class="legend-dot" style="background:#bfdbfe"></span>Stock covers the day's plan</span>
-          <span><span class="legend-dot" style="background:#e9d5ff"></span>Stock is insufficient for the day's plan</span>
+          <span><span class="legend-dot" style="background:#bbf7d0"></span>Dispatched as per plan</span>
+          <span><span class="legend-dot" style="background:#e9d5ff"></span>Stock available, not yet dispatched</span>
+          <span><span class="legend-dot" style="background:#fecaca"></span>Stock shortage from this day onward</span>
         </div>
       </div>
     </section>
@@ -807,8 +844,7 @@
       </div>
     </div>
   </div>
-
-  <script>
+    <script>
     /* =========================================================================
        1. LINKED GOOGLE SHEETS CONFIGURATION (EXACT PUBLISHED URL)
        ========================================================================= */
@@ -1084,8 +1120,7 @@
       const n = Number(String(v).replace(/,/g, "").trim());
       return isNaN(n) ? 0 : n;
     }
-
-    function buildPartsFromMatrix(matrix) {
+          function buildPartsFromMatrix(matrix) {
       allPartsData = [];
       if (!matrix || matrix.length === 0) return;
 
@@ -1454,9 +1489,8 @@
     function getFilteredMatrixData() {
       const custFilter = document.getElementById("matrixCustomerFilter").value;
       return custFilter === "ALL" ? allPartsData : allPartsData.filter(p => p.customer === custFilter);
-    }
-
-    function renderSupplyMatrix() {
+        }
+          function renderSupplyMatrix() {
       const data = getFilteredMatrixData();
       const totalRows = data.length;
       const effectiveSize = pageSize >= 9999 ? Math.max(1, totalRows) : pageSize;
@@ -1481,7 +1515,7 @@
           <th class="col-partno text-left">Part No</th>
           <th class="col-partname text-left">Part Name</th>
           <th class="col-model text-left">Model</th>
-          <th class="col-stock">Current Stock</th>
+          <th class="col-stock">Current<br>Stock</th>
           <th class="col-tot">Plan/Act</th>
       `;
       for (let d = 1; d <= 31; d++) {
@@ -1508,43 +1542,59 @@
             <td class="col-tot ${totCls}">${m.monthPlan}/${m.monthAct}</td>
         `;
 
-        // Current stock is allocated sequentially against today's plan and then
-        // each following day's plan. Blue = fully covered; purple = stock shortage.
-        let projectedStock = Math.max(0, toNum(p.stock));
+        // Allocate current stock against today's remaining plan and future plans.
+        // Green = dispatched as per plan; purple = stock can cover the plan;
+        // red = stock shortage starts here and continues through month-end.
+        let projectedStock = toNum(p.stock);
+        let shortageStarted = projectedStock < 0;
 
         for (let d = 1; d <= 31; d++) {
           const cell = p.days[d] || { plan: 0, act: 0 };
+          const planQty = Math.max(0, toNum(cell.plan));
+          const actQty = Math.max(0, toNum(cell.act));
+          const remainingQty = Math.max(0, planQty - actQty);
           let cellText = "-";
           let cellClass = "";
 
           if (d < activeDayNum) {
-            if (cell.plan > 0 || cell.act > 0) {
-              cellText = cell.act > 0 ? `${cell.act}` : "0";
-              if (cell.act >= cell.plan && cell.plan > 0) {
-                cellClass = "bg-green";
-              } else if (cell.plan > 0 && cell.act < cell.plan) {
+            if (planQty > 0 || actQty > 0) {
+              cellText = actQty > 0 ? `${actQty}` : "0";
+              if (planQty > 0 && actQty >= planQty) {
+                cellClass = "coverage-green";
+              } else if (planQty > 0) {
                 cellClass = "bg-red";
               }
             }
-          } else if (cell.plan > 0 || cell.act > 0) {
-            cellText = cell.act > 0 ? `${cell.act}` : `${cell.plan}`;
-            if (cell.plan > 0) {
-              // Today's actual dispatch is already completed, so only the
-              // undelivered balance of today's plan consumes current stock.
-              const requiredQty = d === activeDayNum
-                ? Math.max(0, cell.plan - cell.act)
-                : cell.plan;
-              if (requiredQty === 0 || projectedStock >= requiredQty) {
-                cellClass = "coverage-blue";
-              } else {
+          } else if (shortageStarted) {
+            cellText = planQty > 0 ? `${planQty}` : "-";
+            cellClass = "coverage-red";
+          } else if (planQty > 0 || actQty > 0) {
+            cellText = actQty > 0 ? `${actQty}` : `${planQty}`;
+
+            if (planQty > 0 && actQty >= planQty) {
+              cellClass = "coverage-green";
+            } else if (remainingQty > 0) {
+              if (projectedStock >= remainingQty) {
                 cellClass = "coverage-purple";
+              } else {
+                cellClass = "coverage-red";
+                shortageStarted = true;
               }
-              projectedStock = Math.max(0, projectedStock - requiredQty);
+              projectedStock -= remainingQty;
             }
           }
 
-          const todayBorder = (d === activeDayNum) ? "border-left:1.5px solid #0369a1;border-right:1.5px solid #0369a1;" : "";
-          bodyHtml += `<td class="col-day ${cellClass}" style="${todayBorder}" title="Day ${d} | Plan: ${cell.plan}, Act: ${cell.act}${d >= activeDayNum && cell.plan > 0 ? ' | Projected stock coverage: ' + (cellClass === 'coverage-blue' ? 'Available' : 'Shortage') : ''}">${cellText}</td>`;
+          const todayBorder = d === activeDayNum
+            ? "border-left:2px solid #0369a1;border-right:2px solid #0369a1;"
+            : "";
+          const statusText = cellClass === "coverage-green"
+            ? "Dispatched as per plan"
+            : cellClass === "coverage-purple"
+              ? "Stock available; not yet dispatched"
+              : (cellClass === "coverage-red" || cellClass === "bg-red")
+                ? "Stock shortage / plan not achieved"
+                : "No plan";
+          bodyHtml += `<td class="col-day ${cellClass}" style="${todayBorder}" title="Day ${d} | Plan: ${planQty}, Act: ${actQty} | ${statusText}">${cellText}</td>`;
         }
 
         bodyHtml += `</tr>`;
