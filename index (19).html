@@ -1,0 +1,1179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NSSI Press Shop Dispatch Plan vs Actual — Auto-Month TV & Mobile Dashboard</title>
+
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --primary: #1e3a8a;
+      --accent: #2563eb;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #cbd5e1;
+      --green-bg: #dcfce7;
+      --green-txt: #166534;
+      --yellow-bg: #fef9c3;
+      --yellow-txt: #854d0e;
+      --red-bg: #fee2e2;
+      --red-txt: #991b1b;
+    }
+
+    * { box-sizing: border-box; font-family: 'Segoe UI', Roboto, Arial, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); }
+
+    /* Login Overlay */
+    #login-overlay {
+      position: fixed; inset: 0; background: linear-gradient(135deg, #0f172a, #1e3a8a);
+      display: flex; align-items: center; justify-content: center; z-index: 9999;
+    }
+    .login-box {
+      background: #fff; padding: 32px; border-radius: 12px; width: 340px;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.4);
+    }
+    .login-box h2 { margin: 0 0 6px; color: var(--primary); text-align: center; }
+    .login-box p { margin: 0 0 18px; color: var(--muted); font-size: 13px; text-align: center; }
+    .login-box input {
+      width: 100%; padding: 10px 12px; margin-bottom: 12px;
+      border: 1px solid var(--border); border-radius: 6px; font-size: 14px;
+    }
+    .login-box button {
+      width: 100%; padding: 11px; background: var(--accent); color: #fff;
+      border: none; border-radius: 6px; font-weight: 700; font-size: 15px; cursor: pointer;
+    }
+    .login-box button:hover { background: var(--primary); }
+    #login-error { color: #dc2626; font-size: 13px; margin-bottom: 10px; display: none; text-align: center; }
+
+    /* Header */
+    header {
+      background: var(--primary); color: #fff; padding: 14px 20px;
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
+    }
+    header h1 { margin: 0; font-size: 20px; letter-spacing: 0.4px; }
+    .sub-header { font-size: 13px; opacity: 0.9; margin-top: 3px; }
+    .controls-bar {
+      background: #fff; padding: 10px 20px; border-bottom: 1px solid var(--border);
+      display: flex; flex-wrap: wrap; align-items: center; gap: 8px; justify-content: space-between;
+    }
+    .btn {
+      padding: 6px 12px; border: 1px solid var(--border); background: #fff;
+      border-radius: 6px; cursor: pointer; font-size: 13px; font-weight: 600;
+    }
+    .btn:hover { background: #e2e8f0; }
+    .btn-primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .btn-primary:hover { background: var(--primary); }
+    .btn-excel { background: #15803d; color: #fff; border-color: #15803d; }
+    .btn-excel:hover { background: #166534; }
+    .btn-danger { background: #dc2626; color: #fff; border-color: #dc2626; }
+
+    /* Tabs */
+    .tabs {
+      display: flex; gap: 6px; padding: 12px 20px 0; background: #e2e8f0; border-bottom: 2px solid var(--border);
+    }
+    .tab-btn {
+      padding: 10px 18px; border: none; background: transparent; font-weight: 700;
+      font-size: 14px; cursor: pointer; border-radius: 8px 8px 0 0; color: #334155;
+    }
+    .tab-btn.active { background: var(--bg); color: var(--primary); border: 1px solid var(--border); border-bottom: none; }
+
+    .container { padding: 18px 20px; max-width: 1600px; margin: auto; }
+    .tab-pane { display: none; }
+    .tab-pane.active { display: block; }
+
+    /* KPI Grid */
+    .kpi-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-bottom: 18px;
+    }
+    .kpi-card {
+      background: var(--card); padding: 16px; border-radius: 10px;
+      border-left: 5px solid var(--accent); box-shadow: 0 2px 6px rgba(0,0,0,0.06);
+      cursor: pointer; transition: transform 0.15s;
+    }
+    .kpi-card:hover { transform: translateY(-2px); }
+    .kpi-title { font-size: 13px; font-weight: 700; color: var(--muted); }
+    .kpi-val { font-size: 28px; font-weight: 800; margin: 6px 0; color: var(--text); }
+    .kpi-sub { font-size: 12px; color: var(--accent); font-weight: 600; }
+
+    /* Today / Yesterday Cards */
+    .day-summary-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; margin-bottom: 18px;
+    }
+    .card {
+      background: var(--card); padding: 16px; border-radius: 10px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.06); margin-bottom: 18px;
+    }
+    .card-header {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      margin-bottom: 12px; gap: 10px;
+    }
+    .card h3 { margin: 0; font-size: 16px; color: var(--primary); }
+    .stat-row { display: flex; justify-content: space-around; text-align: center; padding-top: 8px; }
+    .stat-box span { display: block; font-size: 12px; color: var(--muted); }
+    .stat-box strong { font-size: 22px; color: var(--text); }
+
+    /* Tables */
+    .table-wrap { overflow-x: auto; max-height: 550px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; background: #fff; }
+    th, td { padding: 8px 10px; border: 1px solid var(--border); text-align: center; white-space: nowrap; }
+    th { background: #1e293b; color: #fff; position: sticky; top: 0; z-index: 2; }
+    td.left, th.left { text-align: left; }
+
+    /* Status Colors */
+    .st-green { background: var(--green-bg) !important; color: var(--green-txt); font-weight: 700; }
+    .st-yellow { background: var(--yellow-bg) !important; color: var(--yellow-txt); font-weight: 700; }
+    .st-red { background: var(--red-bg) !important; color: var(--red-txt); font-weight: 700; }
+
+    /* SVG Charts */
+    .chart-box { width: 100%; overflow-x: auto; }
+    svg.chart-svg { width: 100%; min-width: 720px; height: 340px; display: block; }
+
+    /* Modal */
+    #details-modal {
+      display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.65);
+      align-items: center; justify-content: center; z-index: 5000; padding: 16px;
+    }
+    .modal-content {
+      background: #fff; border-radius: 10px; width: 100%; max-width: 650px;
+      max-height: 85vh; display: flex; flex-direction: column; overflow: hidden;
+    }
+    .modal-head {
+      padding: 14px 18px; background: var(--primary); color: #fff;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .modal-body { padding: 16px; overflow-y: auto; }
+  </style>
+</head>
+<body>
+
+  <!-- ================= 1. LOGIN OVERLAY ================= -->
+  <div id="login-overlay">
+    <div class="login-box">
+      <h2>NSSI Press Shop</h2>
+      <p>Dispatch Plan vs Actual Dashboard</p>
+      <input type="text" id="login-user" placeholder="Enter User ID" autocomplete="username" />
+      <input type="password" id="login-pass" placeholder="Enter Password" autocomplete="current-password"
+             onkeydown="if(event.key==='Enter') handleLogin()" />
+      <div id="login-error">Invalid User ID or Password</div>
+      <button onclick="handleLogin()">Login to Dashboard</button>
+    </div>
+  </div>
+
+  <!-- ================= HEADER ================= -->
+  <header>
+    <div>
+      <h1>NSSI Press Shop Dispatch Plan vs Actual — <span id="header-month">DEC-26</span></h1>
+      <div class="sub-header">
+        Active Date: <strong id="active-date-lbl">--</strong> |
+        Yesterday: <strong id="yest-date-lbl">--</strong> |
+        Sheet Tab: <strong id="active-tab-lbl">DEC-26</strong> |
+        Status: <span id="conn-status">Connecting...</span>
+      </div>
+    </div>
+    <div style="display:flex; align-items:center; gap:12px;">
+      <span id="logged-user-badge" style="font-size:13px; background:rgba(255,255,255,0.15); padding:5px 10px; border-radius:6px;"></span>
+      <div id="live-clock" style="font-size:18px; font-weight:700; font-family:monospace;">--:--:--</div>
+      <button class="btn btn-danger" onclick="handleLogout()">Logout</button>
+    </div>
+  </header>
+
+  <!-- ================= GLOBAL CONTROLS ================= -->
+  <div class="controls-bar">
+    <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
+      <label><strong>Month Sheet (Auto):</strong>
+        <select id="month-select" class="btn" onchange="onMonthChanged()"></select>
+      </label>
+      <button class="btn btn-primary" onclick="loadSheetData()">↻ Refresh Sheet</button>
+    </div>
+    <div style="display:flex; flex-wrap:wrap; align-items:center; gap:6px;">
+      <button class="btn" onclick="startRotation(10)">Rotate: 10s</button>
+      <button class="btn" onclick="startRotation(15)">Rotate: 15s</button>
+      <button class="btn" onclick="startRotation(30)">Rotate: 30s</button>
+      <button class="btn" onclick="startRotation(60)">Rotate: 60s</button>
+      <button class="btn" onclick="stopRotation()">Pause Rotation</button>
+    </div>
+  </div>
+
+  <!-- ================= TABS ================= -->
+  <div class="tabs">
+    <button class="tab-btn active" id="tab-btn-0" onclick="switchTab(0)">1. Summary</button>
+    <button class="tab-btn" id="tab-btn-1" onclick="switchTab(1)">2. All Parts Plan vs Act</button>
+    <button class="tab-btn" id="tab-btn-2" onclick="switchTab(2)">3. Supply Matrix (1–31)</button>
+  </div>
+
+  <div class="container">
+
+    <!-- ================= TAB 1: SUMMARY ================= -->
+    <div class="tab-pane active" id="tab-pane-0">
+      <div style="display:flex; justify-content:flex-end; margin-bottom:12px;">
+        <button class="btn btn-excel" onclick="downloadSummaryExcel()">⬇ Download Summary Excel</button>
+      </div>
+
+      <!-- KPI Cards -->
+      <div class="kpi-grid">
+        <div class="kpi-card" onclick="openCustomerOnlyModal()">
+          <div class="kpi-title">1. No. of Customers</div>
+          <div class="kpi-val" id="kpi-customers">0</div>
+          <div class="kpi-sub">Active Customers • Click for details →</div>
+        </div>
+        <div class="kpi-card" onclick="openPartsModal('all')">
+          <div class="kpi-title">2. No. of Parts</div>
+          <div class="kpi-val" id="kpi-parts">0</div>
+          <div class="kpi-sub">Total Master Parts • Click for details →</div>
+        </div>
+        <div class="kpi-card" onclick="openModelCustomerModal()">
+          <div class="kpi-title">3. No. of Models</div>
+          <div class="kpi-val" id="kpi-models">0</div>
+          <div class="kpi-sub">Distinct Product Models • Click for details →</div>
+        </div>
+        <div class="kpi-card" onclick="openPartsModal('planned')">
+          <div class="kpi-title">4. Planned Parts (This Month)</div>
+          <div class="kpi-val" id="kpi-planned">0</div>
+          <div class="kpi-sub">Parts with Monthly Plan > 0 • Click for details →</div>
+        </div>
+        <div class="kpi-card" onclick="openPartsModal('prodReq')">
+          <div class="kpi-title">5. Parts Need Production</div>
+          <div class="kpi-val" id="kpi-prod-req">0</div>
+          <div class="kpi-sub">Monthly Plan > Current Stock • Click for details →</div>
+        </div>
+        <div class="kpi-card" onclick="openPartsModal('shortToday')">
+          <div class="kpi-title">6. Short vs Today Dispatch Plan</div>
+          <div class="kpi-val" id="kpi-short-today">0</div>
+          <div class="kpi-sub">Current Stock < Today Plan • Click for details →</div>
+        </div>
+      </div>
+
+      <!-- Today & Yesterday Cards -->
+      <div class="day-summary-grid">
+        <div class="card">
+          <h3>Today Plan vs Actual (<span id="card-today-date">--</span>)</h3>
+          <div class="stat-row">
+            <div class="stat-box"><span>Today Plan Qty</span><strong id="today-plan-qty">0</strong></div>
+            <div class="stat-box"><span>Today Actual Qty</span><strong id="today-act-qty">0</strong></div>
+            <div class="stat-box"><span>Today DP %</span><strong id="today-dp-pct">0%</strong></div>
+          </div>
+        </div>
+        <div class="card">
+          <h3>Yesterday Plan vs Actual (<span id="card-yest-date">--</span>)</h3>
+          <div class="stat-row">
+            <div class="stat-box"><span>Yesterday Plan Qty</span><strong id="yest-plan-qty">0</strong></div>
+            <div class="stat-box"><span>Yesterday Actual Qty</span><strong id="yest-act-qty">0</strong></div>
+            <div class="stat-box"><span>Yesterday DP %</span><strong id="yest-dp-pct">0%</strong></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Customer-Wise Monthly vs YTM Delivery % Combo Chart -->
+      <div class="card">
+        <div class="card-header">
+          <h3>Customer-Wise Monthly vs YTM Delivery % (Month X-Axis & YTM Trend Line)</h3>
+          <div style="display:flex; align-items:center; gap:14px; flex-wrap:wrap;">
+            <span style="font-size:12px;"><span style="display:inline-block;width:12px;height:12px;background:#2563eb;margin-right:4px;"></span>Monthly DP % (Column)</span>
+            <span style="font-size:12px;"><span style="display:inline-block;width:12px;height:12px;background:#ea580c;border-radius:50%;margin-right:4px;"></span>YTM DP % (Trend Line)</span>
+            <label><strong>Select Customer:</strong>
+              <select id="chart-customer-filter" class="btn" onchange="renderMonthlyYtmComboChart()">
+                <option value="ALL">-- All Customers Combined --</option>
+              </select>
+            </label>
+          </div>
+        </div>
+        <div class="chart-box" id="monthly-ytm-chart-container"></div>
+      </div>
+
+      <!-- Customer Summary Table -->
+      <div class="card">
+        <div class="card-header">
+          <h3>Customer-Wise Monthly & YTM Delivery Percentage</h3>
+        </div>
+        <div class="table-wrap">
+          <table id="summary-customer-table">
+            <thead>
+              <tr>
+                <th class="left">Customer</th>
+                <th>Forecast</th>
+                <th>Month Plan</th>
+                <th>Month Act</th>
+                <th>Monthly DP %</th>
+                <th>YTM Plan</th>
+                <th>YTM Act</th>
+                <th>YTM DP %</th>
+              </tr>
+            </thead>
+            <tbody id="summary-customer-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Day-Wise Delivery % Chart -->
+      <div class="card">
+        <div class="card-header">
+          <h3>Day-Wise Delivery Percentage (1–31 Column Graph)</h3>
+        </div>
+        <div class="chart-box" id="day-wise-chart-container"></div>
+      </div>
+    </div>
+
+    <!-- ================= TAB 2: ALL PARTS PLAN VS ACT ================= -->
+    <div class="tab-pane" id="tab-pane-1">
+      <div class="card">
+        <div class="card-header">
+          <h3>All Parts — Monthly, Yesterday & Today Plan vs Actual</h3>
+          <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+            <select id="filter-customer" class="btn" onchange="renderAllPartsTable()">
+              <option value="">-- All Customers --</option>
+            </select>
+            <select id="filter-part" class="btn" onchange="renderAllPartsTable()">
+              <option value="">-- All Parts --</option>
+            </select>
+            <button class="btn btn-excel" onclick="downloadAllPartsExcel()">⬇ Download All Parts Excel</button>
+          </div>
+        </div>
+        <div style="font-size:12px; margin-bottom:10px; display:flex; gap:14px; flex-wrap:wrap;">
+          <span class="st-green" style="padding:3px 8px; border-radius:4px;">DP % ≥ 100% (Dispatched)</span>
+          <span class="st-yellow" style="padding:3px 8px; border-radius:4px;">85–99% / Under Dispatched</span>
+          <span class="st-red" style="padding:3px 8px; border-radius:4px;">DP % < 85% / Stock < Today Plan</span>
+        </div>
+        <div class="table-wrap">
+          <table id="all-parts-table">
+            <thead>
+              <tr>
+                <th>S.No</th>
+                <th class="left">Customer</th>
+                <th>PT Code</th>
+                <th>Part Number</th>
+                <th class="left">Part Name</th>
+                <th>Model</th>
+                <th>Stock</th>
+                <th>SPQ</th>
+                <th>Month Plan</th>
+                <th>Month Act</th>
+                <th>DP %</th>
+                <th>Yest Plan</th>
+                <th>Yest Act</th>
+                <th>Today Plan</th>
+                <th>Today Act</th>
+                <th>Prod Req</th>
+              </tr>
+            </thead>
+            <tbody id="all-parts-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= TAB 3: SUPPLY MATRIX ================= -->
+    <div class="tab-pane" id="tab-pane-2">
+      <div class="card">
+        <div class="card-header">
+          <h3>Supply Matrix (Day 1 to 31 Plan vs Actual)</h3>
+          <button class="btn btn-excel" onclick="downloadMatrixExcel()">⬇ Download Matrix Excel</button>
+        </div>
+        <div class="table-wrap">
+          <table id="supply-matrix-table">
+            <thead id="supply-matrix-thead"></thead>
+            <tbody id="supply-matrix-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ================= DETAILS MODAL ================= -->
+  <div id="details-modal" onclick="if(event.target===this) closeModal()">
+    <div class="modal-content">
+      <div class="modal-head">
+        <strong id="modal-title">Details</strong>
+        <button class="btn" onclick="closeModal()">✕ Close</button>
+      </div>
+      <div class="modal-body" id="modal-body"></div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. GOOGLE SHEET CONFIGURATION (PUBLISHED WORKBOOK + JSONP CORS BYPASS)
+    // =========================================================================
+    const GOOGLE_SHEET_ID = "1v0VYLTvt5W_myyHtyawEQV_DUYv5_U9Q46wpbB63I_Y";
+    const PUBLISHED_PUB_BASE = "https://docs.google.com/spreadsheets/d/e/2PACX-1vT2qu-O-QCreyRLIRHl8B8bUfdEjFBIgGbj7jM-A5Ag0EUd_LKTp1hhINATafwQmIsN5KP3hTfxKhON";
+
+    // =========================================================================
+    // 2. LOGIN & SESSION MANAGEMENT
+    // =========================================================================
+    const VALID_CREDENTIALS = {
+      "Admin": "Qwerty@3424",
+      "Dispatch": "Dispatch@2026",
+      "Pressshop": "Press@2026",
+      "Guest": "Guest@123"
+    };
+
+    function checkAuthOnLoad() {
+      const savedUser = sessionStorage.getItem("nssi_dashboard_user");
+      if (savedUser && VALID_CREDENTIALS[savedUser]) {
+        document.getElementById("login-overlay").style.display = "none";
+        document.getElementById("logged-user-badge").innerText = "User: " + savedUser;
+      }
+    }
+
+    function handleLogin() {
+      const uid = document.getElementById("login-user").value.trim();
+      const pwd = document.getElementById("login-pass").value;
+      if (VALID_CREDENTIALS[uid] && VALID_CREDENTIALS[uid] === pwd) {
+        sessionStorage.setItem("nssi_dashboard_user", uid);
+        document.getElementById("login-overlay").style.display = "none";
+        document.getElementById("login-error").style.display = "none";
+        document.getElementById("logged-user-badge").innerText = "User: " + uid;
+      } else {
+        document.getElementById("login-error").style.display = "block";
+      }
+    }
+
+    function handleLogout() {
+      sessionStorage.removeItem("nssi_dashboard_user");
+      document.getElementById("login-user").value = "";
+      document.getElementById("login-pass").value = "";
+      document.getElementById("login-overlay").style.display = "flex";
+    }
+
+    // =========================================================================
+    // 3. PERPETUAL AUTO-MONTH & AUTO-YEAR ENGINE
+    // =========================================================================
+    const MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    let lastKnownMonthTag = "";
+
+    function formatMonthTag(dateObj) {
+      const m = MONTH_NAMES[dateObj.getMonth()].toUpperCase();
+      const y = String(dateObj.getFullYear()).slice(-2);
+      return `${m}-${y}`; // e.g., "DEC-26", "JAN-27"
+    }
+
+    function formatFullDate(dateObj) {
+      const d = String(dateObj.getDate()).padStart(2, "0");
+      const m = MONTH_NAMES[dateObj.getMonth()];
+      const y = String(dateObj.getFullYear()).slice(-2);
+      return `${d}-${m}-${y}`; // e.g., "16-Dec-26"
+    }
+
+    function initPerpetualMonthDropdown() {
+      const now = new Date();
+      const currentTag = formatMonthTag(now);
+      lastKnownMonthTag = currentTag;
+
+      const sel = document.getElementById("month-select");
+      sel.innerHTML = "";
+
+      for (let offset = 6; offset >= -12; offset--) {
+        const dt = new Date(now.getFullYear(), now.getMonth() + offset, 1);
+        const tag = formatMonthTag(dt);
+        const opt = document.createElement("option");
+        opt.value = tag;
+        opt.textContent = tag + (offset === 0 ? " (Current)" : "");
+        if (offset === 0) opt.selected = true;
+        sel.appendChild(opt);
+      }
+
+      updateDateHeaders();
+    }
+
+    function updateDateHeaders() {
+      const now = new Date();
+      const yest = new Date(now);
+      yest.setDate(now.getDate() - 1);
+
+      const selectedMonth = document.getElementById("month-select").value || formatMonthTag(now);
+      const todayStr = formatFullDate(now);
+      const yestStr = formatFullDate(yest);
+
+      document.getElementById("header-month").innerText = selectedMonth;
+      document.getElementById("active-tab-lbl").innerText = selectedMonth;
+      document.getElementById("active-date-lbl").innerText = todayStr;
+      document.getElementById("yest-date-lbl").innerText = yestStr;
+      document.getElementById("card-today-date").innerText = todayStr;
+      document.getElementById("card-yest-date").innerText = yestStr;
+    }
+
+    function getAutoFinancialYearMonths() {
+      const now = new Date();
+      const fyStartYear = now.getMonth() >= 3 ? now.getFullYear() : now.getFullYear() - 1;
+      const fyMonths = [];
+      for (let i = 0; i < 12; i++) {
+        const dt = new Date(fyStartYear, 3 + i, 1);
+        fyMonths.push(formatMonthTag(dt));
+      }
+      return fyMonths;
+    }
+
+    function onMonthChanged() {
+      updateDateHeaders();
+      loadSheetData();
+    }
+
+    // =========================================================================
+    // 4. JSONP + CSV MULTI-METHOD LOADER (WORKS FROM LOCAL FILE:// & HTTPS)
+    // =========================================================================
+    let allPartsData = [];
+    let monthlyHistoryData = [];
+    let rotationTimer = null;
+    let currentTab = 0;
+
+    function parseNum(val) {
+      if (val === null || val === undefined || val === "") return 0;
+      if (typeof val === "number") return isNaN(val) ? 0 : val;
+      const cleaned = String(val).replace(/,/g, "").replace(/%/g, "").trim();
+      const n = Number(cleaned);
+      return isNaN(n) ? 0 : n;
+    }
+
+    function parseRawCSVRows(text) {
+      const lines = text.split(/\r?\n/).filter(l => l.trim() !== "");
+      return lines.map(line => {
+        const res = [];
+        let cur = "", inQuotes = false;
+        for (let i = 0; i < line.length; i++) {
+          const ch = line[i];
+          if (ch === '"') {
+            if (inQuotes && line[i + 1] === '"') { cur += '"'; i++; }
+            else { inQuotes = !inQuotes; }
+          } else if (ch === ',' && !inQuotes) {
+            res.push(cur.trim()); cur = "";
+          } else {
+            cur += ch;
+          }
+        }
+        res.push(cur.trim());
+        return res;
+      });
+    }
+
+    // JSONP Loader: bypasses local file:// CORS restrictions completely!
+    function fetchGvizJsonp(sheetId, tabName) {
+      return new Promise((resolve, reject) => {
+        const cbName = "nssiGvizCb_" + Date.now() + "_" + Math.floor(Math.random() * 10000);
+        const script = document.createElement("script");
+        const timer = setTimeout(() => {
+          cleanup();
+          reject(new Error("Timeout loading sheet"));
+        }, 12000);
+
+        function cleanup() {
+          clearTimeout(timer);
+          delete window[cbName];
+          if (script.parentNode) script.parentNode.removeChild(script);
+        }
+
+        window[cbName] = function(response) {
+          cleanup();
+          if (!response || response.status === "error" || !response.table) {
+            reject(new Error("Tab not found or not shared"));
+            return;
+          }
+          const cols = (response.table.cols || []).map(c => (c.label || "").trim());
+          const rows = (response.table.rows || []).map(r =>
+            (r.c || []).map(cell => (cell && cell.v !== null && cell.v !== undefined ? String(cell.v).trim() : ""))
+          );
+          // Combine col labels if present with rows
+          const matrix = cols.some(c => c !== "") ? [cols, ...rows] : rows;
+          resolve(matrix);
+        };
+
+        const tqx = encodeURIComponent(`version:0.6;responseHandler:${cbName};out:json`);
+        script.src = `https://docs.google.com/spreadsheets/d/${encodeURIComponent(sheetId)}/gviz/tq?sheet=${encodeURIComponent(tabName)}&tqx=${tqx}&t=${Date.now()}`;
+        script.onerror = function() {
+          cleanup();
+          reject(new Error("Network error loading sheet"));
+        };
+        document.body.appendChild(script);
+      });
+    }
+
+    async function fetchSheetMatrixWithFallback(selectedMonthTab) {
+      // 1. Try JSONP via Sheet ID + Tab Name (Works even when opened directly from C:\ or Downloads!)
+      try {
+        const m1 = await fetchGvizJsonp(GOOGLE_SHEET_ID, selectedMonthTab);
+        if (m1 && m1.length >= 2) return m1;
+      } catch (e1) { /* Fallback to published CSV */ }
+
+      // 2. Fallback: Published CSV endpoint (works on web servers / HTTPS)
+      const pubCsvUrl = `${PUBLISHED_PUB_BASE}/pub?output=csv&t=${Date.now()}`;
+      const resp = await fetch(pubCsvUrl);
+      if (!resp.ok) throw new Error(`Tab "${selectedMonthTab}" not accessible`);
+      const text = await resp.text();
+      return parseRawCSVRows(text);
+    }
+
+    async function loadSheetData() {
+      updateDateHeaders();
+      const selectedMonthTab = document.getElementById("month-select").value;
+      document.getElementById("conn-status").innerText = `Loading sheet tab "${selectedMonthTab}"...`;
+
+      try {
+        const matrix = await fetchSheetMatrixWithFallback(selectedMonthTab);
+
+        // Find the header row containing "Customer" and "Part Number" (Row 2 in your sheet)
+        let headerRowIdx = matrix.findIndex(r =>
+          r.some(c => c.toLowerCase() === "customer") &&
+          r.some(c => c.toLowerCase().includes("part number"))
+        );
+
+        let dataRows = [];
+        let headerRow = [];
+
+        if (headerRowIdx !== -1) {
+          headerRow = matrix[headerRowIdx];
+          dataRows = matrix.slice(headerRowIdx + 1);
+        } else {
+          // If Google merged Rows 1 & 2 into col labels, data starts at row 0
+          headerRow = matrix[0] || [];
+          dataRows = matrix;
+        }
+
+        const findCol = (keywords, fallbackIdx) => {
+          const idx = headerRow.findIndex(c => {
+            const lc = c.toLowerCase();
+            return keywords.some(k => lc.includes(k));
+          });
+          return idx >= 0 ? idx : fallbackIdx;
+        };
+
+        const idxCust = findCol(["customer"], 1);
+        const idxPartNo = findCol(["part number"], 2);
+        const idxPtCode = findCol(["pt code"], 3);
+        const idxPartName = findCol(["part name"], 4);
+        const idxModel = findCol(["model"], 5);
+        const idxStock = findCol(["stock"], 6);
+        const idxSpq = findCol(["spq"], 7);
+        const idxForecast = 8;
+        const idxMonthPlan = 9;
+        const idxMonthAct = 10;
+        const firstDayCol = 12; // Column M = Day 1 Plan, Column N = Day 1 Act
+
+        const now = new Date();
+        const todayDay = now.getDate();
+        const yestDay = todayDay > 1 ? todayDay - 1 : 0;
+
+        const parsedParts = [];
+        dataRows.forEach(r => {
+          const customer = (r[idxCust] || "").trim();
+          const partNumber = (r[idxPartNo] || "").trim();
+          if (!customer || !partNumber) return;
+          if (customer.toLowerCase() === "customer" || partNumber.toLowerCase().includes("part number")) return;
+
+          const days = {};
+          for (let d = 1; d <= 31; d++) {
+            const pCol = firstDayCol + (d - 1) * 2;
+            const aCol = pCol + 1;
+            days[`D${d}_P`] = parseNum(r[pCol]);
+            days[`D${d}_A`] = parseNum(r[aCol]);
+          }
+
+          const todayPlan = days[`D${todayDay}_P`] || 0;
+          const todayAct = days[`D${todayDay}_A`] || 0;
+          const yestPlan = yestDay >= 1 ? (days[`D${yestDay}_P`] || 0) : 0;
+          const yestAct = yestDay >= 1 ? (days[`D${yestDay}_A`] || 0) : 0;
+
+          const monthPlan = parseNum(r[idxMonthPlan]);
+          const monthAct = parseNum(r[idxMonthAct]);
+
+          parsedParts.push({
+            Customer: customer,
+            PTCode: (r[idxPtCode] || "").trim(),
+            PartNumber: partNumber,
+            PartName: (r[idxPartName] || "").trim(),
+            Model: (r[idxModel] || "").trim(),
+            Stock: parseNum(r[idxStock]),
+            SPQ: parseNum(r[idxSpq]),
+            Forecast: parseNum(r[idxForecast]),
+            MonthPlan: monthPlan,
+            MonthAct: monthAct,
+            YestPlan: yestPlan,
+            YestAct: yestAct,
+            TodayPlan: todayPlan,
+            TodayAct: todayAct,
+            YTMPlan: monthPlan,
+            YTMAct: monthAct,
+            days
+          });
+        });
+
+        if (parsedParts.length === 0) {
+          throw new Error(`No part rows found in tab "${selectedMonthTab}"`);
+        }
+
+        allPartsData = parsedParts;
+        document.getElementById("conn-status").innerText = `Live Connected — Tab: ${selectedMonthTab} (${allPartsData.length} parts)`;
+        monthlyHistoryData = buildTrendFromLoadedData(selectedMonthTab);
+        refreshAllViews();
+      } catch (err) {
+        document.getElementById("conn-status").innerText = `Error: ${err.message} — Check that tab "${selectedMonthTab}" exists & sheet is shared/published`;
+      }
+    }
+
+    function buildTrendFromLoadedData(activeMonthTag) {
+      const fyMonths = getAutoFinancialYearMonths();
+      const customers = [...new Set(allPartsData.map(r => r.Customer).filter(Boolean))];
+      const trend = [];
+
+      customers.forEach(cust => {
+        const custRows = allPartsData.filter(r => r.Customer === cust);
+        const mPlan = custRows.reduce((s, r) => s + r.MonthPlan, 0);
+        const mAct = custRows.reduce((s, r) => s + r.MonthAct, 0);
+        const currentDp = mPlan ? Number(((mAct / mPlan) * 100).toFixed(1)) : 0;
+
+        fyMonths.forEach(mTag => {
+          if (mTag === activeMonthTag) {
+            trend.push({ Month: mTag, Customer: cust, MonthlyDP: currentDp, YTMDP: currentDp });
+          } else {
+            trend.push({ Month: mTag, Customer: cust, MonthlyDP: 0, YTMDP: 0 });
+          }
+        });
+      });
+      return trend;
+    }
+
+    function refreshAllViews() {
+      populateDropdowns();
+      updateSummaryKPIs();
+      renderCustomerSummaryTable();
+      renderMonthlyYtmComboChart();
+      renderDayWiseChart();
+      renderAllPartsTable();
+      renderSupplyMatrix();
+    }
+
+    // =========================================================================
+    // 5. KPI & MODAL LOGIC (CUSTOMERS ONLY & MODELS+CUSTOMER ONLY)
+    // =========================================================================
+    function updateSummaryKPIs() {
+      const uniqueCustomers = [...new Set(allPartsData.map(r => r.Customer).filter(Boolean))];
+      const uniqueModels = [...new Set(allPartsData.map(r => r.Model).filter(Boolean))];
+      const plannedParts = allPartsData.filter(r => r.MonthPlan > 0);
+      const prodReqParts = allPartsData.filter(r => r.MonthPlan > r.Stock);
+      const shortTodayParts = allPartsData.filter(r => r.Stock < r.TodayPlan);
+
+      document.getElementById("kpi-customers").innerText = uniqueCustomers.length;
+      document.getElementById("kpi-parts").innerText = allPartsData.length;
+      document.getElementById("kpi-models").innerText = uniqueModels.length;
+      document.getElementById("kpi-planned").innerText = plannedParts.length;
+      document.getElementById("kpi-prod-req").innerText = prodReqParts.length;
+      document.getElementById("kpi-short-today").innerText = shortTodayParts.length;
+
+      const tPlan = allPartsData.reduce((s, r) => s + r.TodayPlan, 0);
+      const tAct = allPartsData.reduce((s, r) => s + r.TodayAct, 0);
+      const yPlan = allPartsData.reduce((s, r) => s + r.YestPlan, 0);
+      const yAct = allPartsData.reduce((s, r) => s + r.YestAct, 0);
+
+      document.getElementById("today-plan-qty").innerText = tPlan.toLocaleString();
+      document.getElementById("today-act-qty").innerText = tAct.toLocaleString();
+      document.getElementById("today-dp-pct").innerText = (tPlan ? ((tAct / tPlan) * 100).toFixed(1) : "0.0") + "%";
+
+      document.getElementById("yest-plan-qty").innerText = yPlan.toLocaleString();
+      document.getElementById("yest-act-qty").innerText = yAct.toLocaleString();
+      document.getElementById("yest-dp-pct").innerText = (yPlan ? ((yAct / yPlan) * 100).toFixed(1) : "0.0") + "%";
+    }
+
+    function openCustomerOnlyModal() {
+      const customers = [...new Set(allPartsData.map(r => r.Customer).filter(Boolean))].sort();
+      let html = `<table><thead><tr><th style="width:60px;">S.No</th><th class="left">Customer Name</th></tr></thead><tbody>`;
+      customers.forEach((c, idx) => {
+        html += `<tr><td>${idx + 1}</td><td class="left"><strong>${c}</strong></td></tr>`;
+      });
+      html += `</tbody></table>`;
+      showModal(`Active Customers (${customers.length})`, html);
+    }
+
+    function openModelCustomerModal() {
+      const seen = new Set();
+      const rows = [];
+      allPartsData.forEach(r => {
+        if (!r.Model) return;
+        const key = `${r.Model}||${r.Customer}`;
+        if (!seen.has(key)) {
+          seen.add(key);
+          rows.push({ model: r.Model, customer: r.Customer });
+        }
+      });
+      rows.sort((a, b) => a.model.localeCompare(b.model));
+
+      let html = `<table><thead><tr><th style="width:60px;">S.No</th><th class="left">Model</th><th class="left">Customer Name</th></tr></thead><tbody>`;
+      rows.forEach((item, idx) => {
+        html += `<tr><td>${idx + 1}</td><td class="left"><strong>${item.model}</strong></td><td class="left">${item.customer}</td></tr>`;
+      });
+      html += `</tbody></table>`;
+      showModal(`Distinct Models & Customers (${rows.length})`, html);
+    }
+
+    function openPartsModal(type) {
+      let list = allPartsData;
+      let title = "All Master Parts";
+      if (type === "planned") { list = allPartsData.filter(r => r.MonthPlan > 0); title = "Planned Parts (This Month)"; }
+      if (type === "prodReq") { list = allPartsData.filter(r => r.MonthPlan > r.Stock); title = "Parts Need Production"; }
+      if (type === "shortToday") { list = allPartsData.filter(r => r.Stock < r.TodayPlan); title = "Short vs Today Dispatch Plan"; }
+
+      let html = `<table><thead><tr><th>S.No</th><th class="left">Customer</th><th>Part Number</th><th class="left">Part Name</th><th>Stock</th><th>Plan</th></tr></thead><tbody>`;
+      list.forEach((r, i) => {
+        html += `<tr><td>${i + 1}</td><td class="left">${r.Customer}</td><td>${r.PartNumber}</td><td class="left">${r.PartName}</td><td>${r.Stock}</td><td>${r.MonthPlan}</td></tr>`;
+      });
+      html += `</tbody></table>`;
+      showModal(`${title} (${list.length})`, html);
+    }
+
+    function showModal(title, html) {
+      document.getElementById("modal-title").innerText = title;
+      document.getElementById("modal-body").innerHTML = html;
+      document.getElementById("details-modal").style.display = "flex";
+    }
+
+    function closeModal() {
+      document.getElementById("details-modal").style.display = "none";
+    }
+
+    // =========================================================================
+    // 6. CUSTOMER SUMMARY TABLE & SVG COMBO CHART
+    // =========================================================================
+    function renderCustomerSummaryTable() {
+      const grouped = {};
+      allPartsData.forEach(r => {
+        if (!r.Customer) return;
+        if (!grouped[r.Customer]) {
+          grouped[r.Customer] = { forecast: 0, mPlan: 0, mAct: 0, yPlan: 0, yAct: 0 };
+        }
+        grouped[r.Customer].forecast += r.Forecast;
+        grouped[r.Customer].mPlan += r.MonthPlan;
+        grouped[r.Customer].mAct += r.MonthAct;
+        grouped[r.Customer].yPlan += r.YTMPlan;
+        grouped[r.Customer].yAct += r.YTMAct;
+      });
+
+      const tbody = document.getElementById("summary-customer-tbody");
+      tbody.innerHTML = "";
+      Object.keys(grouped).sort().forEach(cust => {
+        const g = grouped[cust];
+        const mPct = g.mPlan ? ((g.mAct / g.mPlan) * 100).toFixed(1) : "0.0";
+        const yPct = g.yPlan ? ((g.yAct / g.yPlan) * 100).toFixed(1) : "0.0";
+        const mCls = mPct >= 100 ? "st-green" : (mPct >= 85 ? "st-yellow" : "st-red");
+        const yCls = yPct >= 100 ? "st-green" : (yPct >= 85 ? "st-yellow" : "st-red");
+
+        tbody.innerHTML += `
+          <tr>
+            <td class="left"><strong>${cust}</strong></td>
+            <td>${g.forecast.toLocaleString()}</td>
+            <td>${g.mPlan.toLocaleString()}</td>
+            <td>${g.mAct.toLocaleString()}</td>
+            <td class="${mCls}">${mPct}%</td>
+            <td>${g.yPlan.toLocaleString()}</td>
+            <td>${g.yAct.toLocaleString()}</td>
+            <td class="${yCls}">${yPct}%</td>
+          </tr>`;
+      });
+    }
+
+    function renderMonthlyYtmComboChart() {
+      const selectedCust = document.getElementById("chart-customer-filter").value;
+      const months = [...new Set(monthlyHistoryData.map(d => d.Month))];
+
+      const monthlySeries = months.map(m => {
+        const rows = monthlyHistoryData.filter(d => d.Month === m && (selectedCust === "ALL" || d.Customer === selectedCust));
+        if (!rows.length) return 0;
+        const avg = rows.reduce((s, r) => s + r.MonthlyDP, 0) / rows.length;
+        return Number(avg.toFixed(1));
+      });
+
+      const ytmSeries = months.map(m => {
+        const rows = monthlyHistoryData.filter(d => d.Month === m && (selectedCust === "ALL" || d.Customer === selectedCust));
+        if (!rows.length) return 0;
+        const avg = rows.reduce((s, r) => s + r.YTMDP, 0) / rows.length;
+        return Number(avg.toFixed(1));
+      });
+
+      const W = 1040, H = 330, padL = 55, padR = 30, padT = 35, padB = 45;
+      const plotW = W - padL - padR, plotH = H - padT - padB;
+      const maxVal = 115;
+
+      let svg = `<svg class="chart-svg" viewBox="0 0 ${W} ${H}">`;
+      [0, 25, 50, 75, 100].forEach(val => {
+        const y = padT + plotH - (val / maxVal) * plotH;
+        svg += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="#e2e8f0" stroke-width="1"/>`;
+        svg += `<text x="${padL - 8}" y="${y + 4}" text-anchor="end" font-size="11" fill="#64748b">${val}%</text>`;
+      });
+
+      svg += `<line x1="${padL}" y1="${padT}" x2="${padL}" y2="${padT + plotH}" stroke="#94a3b8" stroke-width="1.5"/>`;
+      svg += `<line x1="${padL}" y1="${padT + plotH}" x2="${W - padR}" y2="${padT + plotH}" stroke="#94a3b8" stroke-width="1.5"/>`;
+
+      const stepX = plotW / Math.max(1, months.length);
+      const barW = Math.min(40, stepX * 0.48);
+      const linePoints = [];
+
+      months.forEach((m, i) => {
+        const cx = padL + stepX * i + stepX / 2;
+        const mVal = monthlySeries[i];
+        const yVal = ytmSeries[i];
+
+        const barH = (mVal / maxVal) * plotH;
+        const barY = padT + plotH - barH;
+        const lineY = padT + plotH - (yVal / maxVal) * plotH;
+        if (yVal > 0) linePoints.push({ x: cx, y: lineY, val: yVal });
+
+        if (mVal > 0) {
+          svg += `<rect x="${cx - barW / 2}" y="${barY}" width="${barW}" height="${barH}" rx="4" fill="#2563eb" opacity="0.82"/>`;
+          svg += `<text x="${cx}" y="${barY - 6}" text-anchor="middle" font-size="11" font-weight="bold" fill="#1e3a8a">${mVal}%</text>`;
+        }
+        svg += `<text x="${cx}" y="${padT + plotH + 20}" text-anchor="middle" font-size="11" font-weight="600" fill="#334155">${m}</text>`;
+      });
+
+      if (linePoints.length > 1) {
+        const pathD = linePoints.map((pt, idx) => `${idx === 0 ? 'M' : 'L'} ${pt.x} ${pt.y}`).join(" ");
+        svg += `<path d="${pathD}" fill="none" stroke="#ea580c" stroke-width="3"/>`;
+      }
+
+      linePoints.forEach(pt => {
+        svg += `<circle cx="${pt.x}" cy="${pt.y}" r="5" fill="#ea580c" stroke="#fff" stroke-width="1.5"/>`;
+        svg += `<rect x="${pt.x - 20}" y="${pt.y + 8}" width="40" height="16" rx="3" fill="#ffedd5" stroke="#fdba74"/>`;
+        svg += `<text x="${pt.x}" y="${pt.y + 20}" text-anchor="middle" font-size="10" font-weight="bold" fill="#9a3412">${pt.val}%</text>`;
+      });
+
+      svg += `</svg>`;
+      document.getElementById("monthly-ytm-chart-container").innerHTML = svg;
+    }
+
+    function renderDayWiseChart() {
+      const W = 1100, H = 280, padL = 45, padR = 20, padT = 25, padB = 40;
+      const plotW = W - padL - padR, plotH = H - padT - padB;
+      const maxVal = 115;
+
+      let svg = `<svg class="chart-svg" viewBox="0 0 ${W} ${H}">`;
+      [0, 50, 100].forEach(val => {
+        const y = padT + plotH - (val / maxVal) * plotH;
+        svg += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="#e2e8f0" stroke-width="1"/>`;
+        svg += `<text x="${padL - 6}" y="${y + 4}" text-anchor="end" font-size="10" fill="#64748b">${val}%</text>`;
+      });
+
+      const stepX = plotW / 31;
+      const barW = stepX * 0.65;
+      for (let d = 1; d <= 31; d++) {
+        let p = 0, a = 0;
+        allPartsData.forEach(r => {
+          if (r.days) {
+            p += r.days[`D${d}_P`] || 0;
+            a += r.days[`D${d}_A`] || 0;
+          }
+        });
+        const pct = p ? Math.round((a / p) * 100) : 0;
+        const cx = padL + stepX * (d - 1) + stepX / 2;
+        const barH = (pct / maxVal) * plotH;
+        const barY = padT + plotH - barH;
+        const color = pct >= 100 ? "#16a34a" : (pct >= 85 ? "#eab308" : "#dc2626");
+
+        if (pct > 0) {
+          svg += `<rect x="${cx - barW / 2}" y="${barY}" width="${barW}" height="${barH}" rx="2" fill="${color}"/>`;
+          svg += `<text x="${cx}" y="${barY - 4}" text-anchor="middle" font-size="9" font-weight="bold" fill="#1e293b">${pct}%</text>`;
+        }
+        svg += `<text x="${cx}" y="${padT + plotH + 16}" text-anchor="middle" font-size="10" fill="#334155">${d}</text>`;
+      }
+      svg += `</svg>`;
+      document.getElementById("day-wise-chart-container").innerHTML = svg;
+    }
+
+    // =========================================================================
+    // 7. ALL PARTS TABLE & SUPPLY MATRIX TABLE
+    // =========================================================================
+    function populateDropdowns() {
+      const customers = [...new Set(allPartsData.map(r => r.Customer).filter(Boolean))].sort();
+      const parts = [...new Set(allPartsData.map(r => r.PartNumber).filter(Boolean))].sort();
+
+      const chartCustSel = document.getElementById("chart-customer-filter");
+      const tabCustSel = document.getElementById("filter-customer");
+      const tabPartSel = document.getElementById("filter-part");
+
+      chartCustSel.innerHTML = `<option value="ALL">-- All Customers Combined --</option>` +
+        customers.map(c => `<option value="${c}">${c}</option>`).join("");
+
+      tabCustSel.innerHTML = `<option value="">-- All Customers --</option>` +
+        customers.map(c => `<option value="${c}">${c}</option>`).join("");
+
+      tabPartSel.innerHTML = `<option value="">-- All Parts --</option>` +
+        parts.map(p => `<option value="${p}">${p}</option>`).join("");
+    }
+
+    function renderAllPartsTable() {
+      const custFilter = document.getElementById("filter-customer").value;
+      const partFilter = document.getElementById("filter-part").value;
+
+      const filtered = allPartsData.filter(r =>
+        (!custFilter || r.Customer === custFilter) &&
+        (!partFilter || r.PartNumber === partFilter)
+      );
+
+      const tbody = document.getElementById("all-parts-tbody");
+      tbody.innerHTML = "";
+
+      filtered.forEach((r, idx) => {
+        const dp = r.MonthPlan ? ((r.MonthAct / r.MonthPlan) * 100).toFixed(1) : "0.0";
+        const prodReq = Math.max(0, r.MonthPlan - r.Stock);
+        const dpCls = dp >= 100 ? "st-green" : (dp >= 85 ? "st-yellow" : "st-red");
+        const stockCls = r.Stock < r.TodayPlan ? "st-red" : "";
+
+        tbody.innerHTML += `
+          <tr>
+            <td>${idx + 1}</td>
+            <td class="left"><strong>${r.Customer}</strong></td>
+            <td>${r.PTCode}</td>
+            <td>${r.PartNumber}</td>
+            <td class="left">${r.PartName}</td>
+            <td>${r.Model}</td>
+            <td class="${stockCls}">${r.Stock}</td>
+            <td>${r.SPQ}</td>
+            <td>${r.MonthPlan.toLocaleString()}</td>
+            <td>${r.MonthAct.toLocaleString()}</td>
+            <td class="${dpCls}">${dp}%</td>
+            <td>${r.YestPlan.toLocaleString()}</td>
+            <td>${r.YestAct.toLocaleString()}</td>
+            <td>${r.TodayPlan.toLocaleString()}</td>
+            <td>${r.TodayAct.toLocaleString()}</td>
+            <td>${prodReq.toLocaleString()}</td>
+          </tr>`;
+      });
+    }
+
+    function renderSupplyMatrix() {
+      const thead = document.getElementById("supply-matrix-thead");
+      const tbody = document.getElementById("supply-matrix-tbody");
+
+      let headRow = `<tr><th>S.No</th><th class="left">Customer</th><th>Part Number</th><th>Type</th>`;
+      for (let d = 1; d <= 31; d++) headRow += `<th>${d}</th>`;
+      headRow += `</tr>`;
+      thead.innerHTML = headRow;
+
+      tbody.innerHTML = "";
+      allPartsData.forEach((r, idx) => {
+        let planCells = "";
+        let actCells = "";
+        for (let d = 1; d <= 31; d++) {
+          const p = r.days ? (r.days[`D${d}_P`] || 0) : 0;
+          const a = r.days ? (r.days[`D${d}_A`] || 0) : 0;
+          const cls = p > 0 ? (a >= p ? "st-green" : (a > 0 ? "st-yellow" : "st-red")) : "";
+          planCells += `<td>${p}</td>`;
+          actCells += `<td class="${cls}">${a}</td>`;
+        }
+        tbody.innerHTML += `
+          <tr>
+            <td rowspan="2">${idx + 1}</td>
+            <td rowspan="2" class="left"><strong>${r.Customer}</strong></td>
+            <td rowspan="2">${r.PartNumber}</td>
+            <td><strong>Plan</strong></td>
+            ${planCells}
+          </tr>
+          <tr>
+            <td><strong>Act</strong></td>
+            ${actCells}
+          </tr>`;
+      });
+    }
+
+    // =========================================================================
+    // 8. INDIVIDUAL COLOUR-CODED EXCEL DOWNLOADS
+    // =========================================================================
+    function exportColourCodedExcel(tableId, sheetName, fileName) {
+      const table = document.getElementById(tableId);
+      if (!table) return;
+
+      const clone = table.cloneNode(true);
+      clone.querySelectorAll("th").forEach(th => {
+        th.style.backgroundColor = "#1e293b";
+        th.style.color = "#ffffff";
+        th.style.fontWeight = "bold";
+        th.style.border = "1px solid #cbd5e1";
+      });
+      clone.querySelectorAll("td").forEach(td => {
+        td.style.border = "1px solid #cbd5e1";
+        if (td.classList.contains("st-green")) {
+          td.style.backgroundColor = "#dcfce7";
+          td.style.color = "#166534";
+          td.style.fontWeight = "bold";
+        } else if (td.classList.contains("st-yellow")) {
+          td.style.backgroundColor = "#fef9c3";
+          td.style.color = "#854d0e";
+          td.style.fontWeight = "bold";
+        } else if (td.classList.contains("st-red")) {
+          td.style.backgroundColor = "#fee2e2";
+          td.style.color = "#991b1b";
+          td.style.fontWeight = "bold";
+        }
+      });
+
+      const excelHtml = `
+        <html xmlns:o="urn:schemas-microsoft-com:office:office"
+              xmlns:x="urn:schemas-microsoft-com:office:excel"
+              xmlns="http://www.w3.org/TR/REC-html40">
+        <head><meta charset="UTF-8"></head>
+        <body>${clone.outerHTML}</body>
+        </html>`;
+
+      const blob = new Blob([excelHtml], { type: "application/vnd.ms-excel;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = fileName;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+    }
+
+    function downloadSummaryExcel() {
+      const m = document.getElementById("month-select").value;
+      exportColourCodedExcel("summary-customer-table", "Summary", `NSSI_Summary_${m}.xls`);
+    }
+
+    function downloadAllPartsExcel() {
+      const m = document.getElementById("month-select").value;
+      exportColourCodedExcel("all-parts-table", "All_Parts", `NSSI_All_Parts_${m}.xls`);
+    }
+
+    function downloadMatrixExcel() {
+      const m = document.getElementById("month-select").value;
+      exportColourCodedExcel("supply-matrix-table", "Supply_Matrix", `NSSI_Supply_Matrix_${m}.xls`);
+    }
+
+    // =========================================================================
+    // 9. TABS, AUTO-ROTATION & MIDNIGHT ROLLOVER WATCHDOG
+    // =========================================================================
+    function switchTab(index) {
+      currentTab = index;
+      [0, 1, 2].forEach(i => {
+        document.getElementById(`tab-btn-${i}`).classList.toggle("active", i === index);
+        document.getElementById(`tab-pane-${i}`).classList.toggle("active", i === index);
+      });
+    }
+
+    function startRotation(seconds) {
+      stopRotation();
+      rotationTimer = setInterval(() => {
+        switchTab((currentTab + 1) % 3);
+      }, seconds * 1000);
+    }
+
+    function stopRotation() {
+      if (rotationTimer) clearInterval(rotationTimer);
+      rotationTimer = null;
+    }
+
+    setInterval(() => {
+      const now = new Date();
+      document.getElementById("live-clock").innerText = now.toLocaleTimeString("en-IN", { hour12: false });
+
+      const liveMonthTag = formatMonthTag(now);
+      if (lastKnownMonthTag && liveMonthTag !== lastKnownMonthTag) {
+        initPerpetualMonthDropdown();
+        loadSheetData();
+      }
+    }, 1000);
+
+    // Initialize on load
+    checkAuthOnLoad();
+    initPerpetualMonthDropdown();
+    loadSheetData();
+  </script>
+</body>
+</html>
