@@ -1,0 +1,1356 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NSSI Press Shop Dispatch Plan vs Actual — TV & Mobile Dashboard</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-alt: #334155;
+      --border: #475569;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --green: #22c55e;
+      --yellow: #eab308;
+      --red: #ef4444;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.4;
+      overflow-x: hidden;
+    }
+
+    /* Login Overlay */
+    #loginOverlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.96);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 9999;
+    }
+
+    .login-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 2rem;
+      border-radius: 12px;
+      width: 100%;
+      max-width: 380px;
+      box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.5);
+    }
+
+    .login-box h2 {
+      font-size: 1.4rem;
+      margin-bottom: 0.25rem;
+      color: var(--accent);
+    }
+
+    .login-box p {
+      font-size: 0.9rem;
+      color: var(--muted);
+      margin-bottom: 1.25rem;
+    }
+
+    .login-box input {
+      width: 100%;
+      padding: 0.65rem 0.75rem;
+      margin-bottom: 0.9rem;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 0.95rem;
+    }
+
+    .login-box button {
+      width: 100%;
+      padding: 0.7rem;
+      border: none;
+      border-radius: 6px;
+      background: var(--accent);
+      color: #0f172a;
+      font-weight: 700;
+      font-size: 1rem;
+      cursor: pointer;
+    }
+
+    .login-error {
+      color: var(--red);
+      font-size: 0.85rem;
+      margin-bottom: 0.75rem;
+      display: none;
+    }
+
+    /* Header & Top Controls */
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 0.65rem 1rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+
+    .header-left h1 {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .meta-bar {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-top: 0.15rem;
+    }
+
+    .meta-bar strong {
+      color: var(--text);
+    }
+
+    .header-right {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .clock {
+      font-variant-numeric: tabular-nums;
+      font-weight: 700;
+      font-size: 0.95rem;
+      background: var(--bg);
+      padding: 0.35rem 0.65rem;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+    }
+
+    select, button {
+      background: var(--surface-alt);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 0.35rem 0.65rem;
+      border-radius: 6px;
+      font-size: 0.82rem;
+      cursor: pointer;
+    }
+
+    button:hover, select:hover {
+      border-color: var(--accent);
+    }
+
+    button.active {
+      background: var(--accent);
+      color: #0f172a;
+      font-weight: 700;
+      border-color: var(--accent);
+    }
+
+    /* Navigation Bar */
+    .nav-bar {
+      background: #131c31;
+      padding: 0.5rem 1rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .tabs, .tv-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .tv-btn {
+      background: #0284c7;
+      border-color: #38bdf8;
+      color: #fff;
+      font-weight: 600;
+    }
+
+    /* Main Container */
+    main {
+      padding: 1rem;
+    }
+
+    .view-section {
+      display: none;
+    }
+
+    .view-section.active {
+      display: block;
+    }
+
+    /* KPI Grid */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 0.75rem;
+      margin-bottom: 1rem;
+    }
+
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.85rem;
+    }
+
+    .kpi-card .label {
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .kpi-card .value {
+      font-size: 1.65rem;
+      font-weight: 800;
+      margin: 0.2rem 0;
+      color: var(--accent);
+    }
+
+    .kpi-card .sub {
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+
+    /* Panel & Tables */
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.85rem;
+      margin-bottom: 1rem;
+    }
+
+    .panel-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      margin-bottom: 0.65rem;
+    }
+
+    .panel-header h3 {
+      font-size: 1rem;
+      color: var(--text);
+    }
+
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.8rem;
+    }
+
+    th, td {
+      border: 1px solid var(--border);
+      padding: 0.35rem 0.45rem;
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    th {
+      background: #0f172a;
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    td.text-left, th.text-left {
+      text-align: left;
+    }
+
+    /* Status Badges */
+    .bg-green { background: rgba(34, 197, 94, 0.25); color: #86efac; font-weight: 600; }
+    .bg-yellow { background: rgba(234, 179, 8, 0.25); color: #fde047; font-weight: 600; }
+    .bg-red { background: rgba(239, 68, 68, 0.28); color: #fca5a5; font-weight: 600; }
+
+    /* =========================================================
+       TV PRESENTATION MODE (FULLSCREEN / FIT ALL PARTS & 1-31)
+       ========================================================= */
+    body.tv-mode header,
+    body.tv-mode .nav-bar {
+      display: none !important;
+    }
+
+    body.tv-mode main {
+      padding: 0.3rem;
+      height: 100vh;
+      width: 100vw;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    body.tv-mode #view-matrix {
+      display: flex !important;
+      flex-direction: column;
+      height: 100%;
+      width: 100%;
+    }
+
+    body.tv-mode #view-summary,
+    body.tv-mode #view-parts {
+      display: none !important;
+    }
+
+    body.tv-mode .panel {
+      margin-bottom: 0;
+      padding: 0.35rem 0.45rem;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      border-radius: 4px;
+    }
+
+    .tv-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      background: #0f172a;
+      border: 1px solid var(--border);
+      padding: 0.3rem 0.65rem;
+      border-radius: 6px;
+      margin-bottom: 0.3rem;
+      font-size: 0.85rem;
+      flex-shrink: 0;
+    }
+
+    body.tv-mode .tv-banner {
+      display: flex;
+    }
+
+    body.tv-mode .panel-header.normal-header {
+      display: none;
+    }
+
+    body.tv-mode .table-wrap {
+      flex: 1;
+      overflow: hidden;
+    }
+
+    /* Ultra-dense TV Matrix Grid so all 31 days + Part Name + Model fit horizontally */
+    table.matrix-table {
+      table-layout: fixed;
+      width: 100%;
+    }
+
+    table.matrix-table th,
+    table.matrix-table td {
+      padding: 2px 2px;
+      font-size: 0.68rem;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    body.tv-mode table.matrix-table th,
+    body.tv-mode table.matrix-table td {
+      padding: 1px 1px;
+      font-size: 0.61rem;
+      line-height: 1.12;
+    }
+
+    /* Fixed Column Widths for Supply Matrix */
+    .col-sno { width: 25px; }
+    .col-cust { width: 55px; }
+    .col-partno { width: 86px; }
+    .col-partname { width: 112px; }
+    .col-model { width: 62px; }
+    .col-tot { width: 60px; }
+    .col-day { width: auto; }
+
+    .progress-bar-wrap {
+      width: 120px;
+      height: 8px;
+      background: #334155;
+      border-radius: 4px;
+      overflow: hidden;
+      display: inline-block;
+      vertical-align: middle;
+      margin-left: 6px;
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      background: var(--accent);
+      width: 0%;
+      transition: width 0.25s linear;
+    }
+
+    .legend-dot {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 2px;
+      margin-right: 3px;
+      vertical-align: middle;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Login Overlay -->
+  <div id="loginOverlay">
+    <form class="login-box" onsubmit="handleLogin(event)">
+      <h2>NSSI Press Shop</h2>
+      <p>Dispatch Plan vs Actual Dashboard</p>
+      <div id="loginError" class="login-error">Invalid User ID or Password</div>
+      <input type="text" id="userIdInput" placeholder="User ID" autocomplete="username" required />
+      <input type="password" id="passwordInput" placeholder="Password" autocomplete="current-password" required />
+      <button type="submit">Login to Dashboard</button>
+    </form>
+  </div>
+
+  <!-- Main Header -->
+  <header>
+    <div class="header-left">
+      <h1 id="mainTitle">NSSI Press Shop Dispatch Plan vs Actual — DEC-26</h1>
+      <div class="meta-bar">
+        Active Date: <strong id="activeDateLbl">--</strong> |
+        Yesterday: <strong id="yestDateLbl">--</strong> |
+        Sheet Tab: <strong id="sheetTabLbl">DEC-26</strong> |
+        User: <strong id="loggedUserLbl">--</strong> |
+        Status: <strong id="connStatus">Connecting...</strong> |
+        <a id="sourceSheetLink" href="https://docs.google.com/spreadsheets/d/e/2PACX-1vT2qu-O-QCreyRLIRHl8B8bUfdEjFBIgGbj7jM-A5Ag0EUd_LKTp1hhINATafwQmIsN5KP3hTfxKhON/pubhtml" target="_blank" rel="noopener" style="color:var(--accent);text-decoration:underline;">Open Sheet</a>
+      </div>
+    </div>
+    <div class="header-right">
+      <div class="clock" id="liveClock">--:--:--</div>
+      <label for="monthSelect" style="font-size:0.8rem;color:var(--muted);">Month Sheet (Auto):</label>
+      <select id="monthSelect" onchange="changeMonthSheet()">
+        <option value="JAN-26">JAN-26</option>
+        <option value="FEB-26">FEB-26</option>
+        <option value="MAR-26">MAR-26</option>
+        <option value="APR-26">APR-26</option>
+        <option value="MAY-26">MAY-26</option>
+        <option value="JUN-26">JUN-26</option>
+        <option value="JUL-26">JUL-26</option>
+        <option value="AUG-26">AUG-26</option>
+        <option value="SEP-26">SEP-26</option>
+        <option value="OCT-26">OCT-26</option>
+        <option value="NOV-26">NOV-26</option>
+        <option value="DEC-26" selected>DEC-26</option>
+      </select>
+      <button onclick="loadSheetData()">↻ Refresh Sheet</button>
+      <button onclick="logout()">Logout</button>
+    </div>
+  </header>
+
+  <!-- Navigation & TV Rotation Controls -->
+  <div class="nav-bar">
+    <div class="tabs">
+      <button id="tab-summary" class="active" onclick="switchTab('summary')">1. Summary</button>
+      <button id="tab-parts" onclick="switchTab('parts')">2. All Parts Plan vs Act</button>
+      <button id="tab-matrix" onclick="switchTab('matrix')">3. Supply Matrix (1–31)</button>
+    </div>
+
+    <div class="tv-controls">
+      <span style="font-size:0.78rem;color:var(--muted);">Page Size:</span>
+      <select id="pageSizeSelect" onchange="updatePageSize()">
+        <option value="30">30 Rows / Slide</option>
+        <option value="45">45 Rows / Slide</option>
+        <option value="60" selected>60 Rows / Slide (1–60, 61–120...)</option>
+        <option value="80">80 Rows / Slide</option>
+        <option value="9999">All Rows (Single View)</option>
+      </select>
+
+      <span style="font-size:0.78rem;color:var(--muted);margin-left:4px;">Rotate:</span>
+      <button id="rot-10" onclick="setRotation(10)">10s</button>
+      <button id="rot-15" class="active" onclick="setRotation(15)">15s</button>
+      <button id="rot-30" onclick="setRotation(30)">30s</button>
+      <button id="rot-60" onclick="setRotation(60)">60s</button>
+      <button id="rot-pause" onclick="setRotation(0)">Pause</button>
+
+      <button class="tv-btn" onclick="enterTVMode()">📺 TV Presentation View</button>
+    </div>
+  </div>
+
+  <!-- Main Content -->
+  <main>
+    <!-- 1. SUMMARY VIEW -->
+    <section id="view-summary" class="view-section active">
+      <div class="panel-header">
+        <h3>Executive Summary</h3>
+        <button onclick="exportTableCSV('customerSummaryTable', 'Summary.csv')">⬇ Download Summary CSV</button>
+      </div>
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="label">1. No. of Customers</div>
+          <div class="value" id="kpiCustomers">0</div>
+          <div class="sub">Active Customers</div>
+        </div>
+        <div class="kpi-card">
+          <div class="label">2. No. of Parts</div>
+          <div class="value" id="kpiParts">0</div>
+          <div class="sub">Total Master Parts</div>
+        </div>
+        <div class="kpi-card">
+          <div class="label">3. No. of Models</div>
+          <div class="value" id="kpiModels">0</div>
+          <div class="sub">Distinct Product Models</div>
+        </div>
+        <div class="kpi-card">
+          <div class="label">4. Planned Parts (This Month)</div>
+          <div class="value" id="kpiPlanned">0</div>
+          <div class="sub">Parts with Monthly Plan &gt; 0</div>
+        </div>
+        <div class="kpi-card">
+          <div class="label">5. Parts Need Production</div>
+          <div class="value" id="kpiProdReq">0</div>
+          <div class="sub">Monthly Plan &gt; Current Stock</div>
+        </div>
+        <div class="kpi-card">
+          <div class="label">6. Short vs Today Dispatch Plan</div>
+          <div class="value" id="kpiShortToday">0</div>
+          <div class="sub">Current Stock &lt; Today Plan</div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <h3>Customer-Wise Monthly Delivery Summary</h3>
+        </div>
+        <div class="table-wrap">
+          <table id="customerSummaryTable">
+            <thead>
+              <tr>
+                <th class="text-left">Customer</th>
+                <th>Total Parts</th>
+                <th>Month Plan</th>
+                <th>Month Act</th>
+                <th>Monthly DP %</th>
+                <th>Yest Plan</th>
+                <th>Yest Act</th>
+                <th>Today Plan</th>
+                <th>Today Act</th>
+              </tr>
+            </thead>
+            <tbody id="customerSummaryBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. ALL PARTS PLAN VS ACT VIEW -->
+    <section id="view-parts" class="view-section">
+      <div class="panel">
+        <div class="panel-header">
+          <h3>All Parts — Monthly, Yesterday &amp; Today Plan vs Actual</h3>
+          <div>
+            <select id="filterCustomer" onchange="renderAllTables()">
+              <option value="ALL">-- All Customers --</option>
+            </select>
+            <button onclick="exportTableCSV('allPartsTable', 'All_Parts_Plan_vs_Act.csv')">⬇ Download All Parts CSV</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table id="allPartsTable">
+            <thead>
+              <tr>
+                <th>S.No</th>
+                <th class="text-left">Customer</th>
+                <th>PT Code</th>
+                <th class="text-left">Part Number</th>
+                <th class="text-left">Part Name</th>
+                <th class="text-left">Model</th>
+                <th>Stock</th>
+                <th>SPQ</th>
+                <th>Month Plan</th>
+                <th>Month Act</th>
+                <th>DP %</th>
+                <th>Yest Plan</th>
+                <th>Yest Act</th>
+                <th>Today Plan</th>
+                <th>Today Act</th>
+                <th>Prod Req</th>
+              </tr>
+            </thead>
+            <tbody id="allPartsBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. SUPPLY MATRIX (1-31) VIEW — ONE ROW PER PART + PLAN/ACT SUMMARY + SINGLE QTY PER DATE -->
+    <section id="view-matrix" class="view-section">
+      <div class="panel">
+        <!-- TV Mode Top Banner -->
+        <div class="tv-banner">
+          <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+            <strong style="color:var(--accent);font-size:0.98rem;">NSSI PRESS SHOP — SUPPLY MATRIX (DAY 1–31)</strong>
+            <span style="color:var(--muted);">Tab: <strong id="tvTabBadge" style="color:#fff;">DEC-26</strong></span>
+            <span style="color:var(--muted);">Active Day: <strong id="tvDayBadge" style="color:#38bdf8;">--</strong></span>
+            <span style="font-size:0.75rem;color:var(--muted);">
+              <span><i class="legend-dot" style="background:#22c55e;"></i>Met</span>
+              <span style="margin-left:6px;"><i class="legend-dot" style="background:#eab308;"></i>In-Prog</span>
+              <span style="margin-left:6px;"><i class="legend-dot" style="background:#ef4444;"></i>Short</span>
+            </span>
+          </div>
+          <div style="display:flex;align-items:center;gap:7px;">
+            <span id="tvRangeBadge" style="background:#0284c7;color:#fff;padding:2px 8px;border-radius:4px;font-weight:700;">
+              Showing Rows 1–60 of 0 (Slide 1/1)
+            </span>
+            <div class="progress-bar-wrap">
+              <div id="tvProgressFill" class="progress-bar-fill"></div>
+            </div>
+            <button onclick="prevMatrixPage()">◀ Prev</button>
+            <button onclick="nextMatrixPage()">Next ▶</button>
+            <button id="tvPauseBtn" onclick="toggleTVPause()">⏸ Pause</button>
+            <button onclick="loadSheetData()">↻ Sync</button>
+            <button style="background:var(--red);border-color:var(--red);color:#fff;" onclick="exitTVMode()">✕ Exit TV</button>
+          </div>
+        </div>
+
+        <!-- Standard Web Header -->
+        <div class="panel-header normal-header">
+          <div>
+            <h3>Supply Matrix (Day 1 to 31 — One Row per Part)</h3>
+            <span id="normalRangeBadge" style="font-size:0.8rem;color:var(--accent);">Showing Rows 1–60</span>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
+            <select id="matrixCustomerFilter" onchange="resetAndRenderMatrix()">
+              <option value="ALL">-- All Customers --</option>
+            </select>
+            <button onclick="prevMatrixPage()">◀ Prev Batch</button>
+            <button onclick="nextMatrixPage()">Next Batch ▶</button>
+            <button class="tv-btn" onclick="enterTVMode()">📺 Fullscreen TV View</button>
+            <button onclick="exportTableCSV('supplyMatrixTable', 'Supply_Matrix_1_31.csv')">⬇ Download Matrix CSV</button>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table id="supplyMatrixTable" class="matrix-table">
+            <thead id="supplyMatrixHead"></thead>
+            <tbody id="supplyMatrixBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    /* =========================================================================
+       1. LINKED GOOGLE SHEETS CONFIGURATION (EXACT PUBLISHED URL)
+       ========================================================================= */
+    const PUB_HTML_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vT2qu-O-QCreyRLIRHl8B8bUfdEjFBIgGbj7jM-A5Ag0EUd_LKTp1hhINATafwQmIsN5KP3hTfxKhON/pubhtml";
+    const PUB_SHEET_BASE = PUB_HTML_URL.replace(/\/pubhtml.*$/, "");
+    const PUB_GVIZ_URL = `${PUB_SHEET_BASE}/gviz/tq`;
+    const PUB_CSV_URL  = `${PUB_SHEET_BASE}/pub?output=csv`;
+
+    /* =========================================================================
+       2. CONFIGURED LOGIN CREDENTIALS (CASE-INSENSITIVE USER ID)
+       ========================================================================= */
+    const VALID_CREDENTIALS = {
+      "Admin": "Qwerty@3424",
+      "Dispatch": "Dispatch@2026",
+      "Pressshop": "Press@2026",
+      "Guest": "Guest@123"
+    };
+
+    /* =========================================================================
+       3. STATE & ROTATION CONFIGURATION
+       ========================================================================= */
+    let allPartsData = [];
+    let currentTab = "summary";
+    let matrixPage = 0;
+    let pageSize = 60; // Default 1-60, 61-120, etc.
+    let rotationSeconds = 15;
+    let rotationElapsed = 0;
+    let isPaused = false;
+    let isTVMode = false;
+
+    const todayObj = new Date();
+    const activeDayNum = todayObj.getDate();
+    const yesterdayDayNum = activeDayNum > 1 ? activeDayNum - 1 : 1;
+
+    /* =========================================================================
+       4. AUTHENTICATION & CLOCK
+       ========================================================================= */
+    function handleLogin(event) {
+      if (event) event.preventDefault();
+      const rawUid = document.getElementById("userIdInput").value.trim();
+      const pwd = document.getElementById("passwordInput").value.trim();
+
+      const matchedKey = Object.keys(VALID_CREDENTIALS).find(
+        key => key.toLowerCase() === rawUid.toLowerCase()
+      );
+
+      if (matchedKey && VALID_CREDENTIALS[matchedKey] === pwd) {
+        document.getElementById("loginError").style.display = "none";
+        document.getElementById("loginOverlay").style.display = "none";
+        document.getElementById("loggedUserLbl").textContent = matchedKey;
+        sessionStorage.setItem("nssi_logged_user", matchedKey);
+      } else {
+        document.getElementById("loginError").style.display = "block";
+        document.getElementById("loginError").textContent = "Invalid User ID or Password. Please try again.";
+      }
+    }
+
+    function logout() {
+      sessionStorage.removeItem("nssi_logged_user");
+      document.getElementById("userIdInput").value = "";
+      document.getElementById("passwordInput").value = "";
+      document.getElementById("loginError").style.display = "none";
+      document.getElementById("loginOverlay").style.display = "flex";
+    }
+
+    const savedUser = sessionStorage.getItem("nssi_logged_user");
+    if (savedUser && VALID_CREDENTIALS[savedUser]) {
+      document.getElementById("loginOverlay").style.display = "none";
+      document.getElementById("loggedUserLbl").textContent = savedUser;
+    }
+
+    function updateClock() {
+      const now = new Date();
+      document.getElementById("liveClock").textContent = now.toLocaleTimeString("en-GB");
+    }
+    setInterval(updateClock, 1000);
+    updateClock();
+
+    function setAutoMonthTab() {
+      const months = ["JAN","FEB","MAR","APR","MAY","JUN","JUL","AUG","SEP","OCT","NOV","DEC"];
+      const mStr = `${months[todayObj.getMonth()]}-${String(todayObj.getFullYear()).slice(-2)}`;
+      const sel = document.getElementById("monthSelect");
+      for (let opt of sel.options) {
+        if (opt.value === mStr) {
+          sel.value = mStr;
+          break;
+        }
+      }
+      document.getElementById("activeDateLbl").textContent = `Day ${activeDayNum}`;
+      document.getElementById("yestDateLbl").textContent = `Day ${yesterdayDayNum}`;
+      document.getElementById("tvDayBadge").textContent = `Day ${activeDayNum}`;
+    }
+
+    function changeMonthSheet() {
+      matrixPage = 0;
+      rotationElapsed = 0;
+      loadSheetData();
+    }
+
+    /* =========================================================================
+       5. FETCH & PARSE LINKED GOOGLE SHEET (GVIZ JSONP + CSV FALLBACK)
+       ========================================================================= */
+    function fetchGvizJsonp(sheetName) {
+      return new Promise((resolve, reject) => {
+        const cbName = "gvizCb_" + Date.now() + "_" + Math.floor(Math.random() * 10000);
+        const script = document.createElement("script");
+        const timer = setTimeout(() => {
+          cleanup();
+          reject(new Error("GViz JSONP timeout"));
+        }, 12000);
+
+        function cleanup() {
+          clearTimeout(timer);
+          delete window[cbName];
+          if (script.parentNode) script.parentNode.removeChild(script);
+        }
+
+        window[cbName] = (response) => {
+          cleanup();
+          if (response && response.table) {
+            resolve(response.table);
+          } else {
+            reject(new Error("Invalid GViz response"));
+          }
+        };
+
+        script.onerror = () => {
+          cleanup();
+          reject(new Error("Script load error"));
+        };
+
+        script.src = `${PUB_GVIZ_URL}?sheet=${encodeURIComponent(sheetName)}&tqx=responseHandler:${cbName}`;
+        document.body.appendChild(script);
+      });
+    }
+
+    function parseCsvLine(line) {
+      const res = [];
+      let cur = "";
+      let inQuotes = false;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (ch === '"' && line[i + 1] === '"') {
+          cur += '"';
+          i++;
+        } else if (ch === '"') {
+          inQuotes = !inQuotes;
+        } else if (ch === "," && !inQuotes) {
+          res.push(cur.trim());
+          cur = "";
+        } else {
+          cur += ch;
+        }
+      }
+      res.push(cur.trim());
+      return res;
+    }
+
+    async function fetchPublishedCsvFallback() {
+      const res = await fetch(PUB_CSV_URL);
+      if (!res.ok) throw new Error("CSV fetch failed");
+      const text = await res.text();
+      const lines = text.split(/?
+/).filter(l => l.trim().length > 0);
+      return lines.map(parseCsvLine);
+    }
+
+    async function loadSheetData() {
+      const tabName = document.getElementById("monthSelect").value;
+      document.getElementById("sheetTabLbl").textContent = tabName;
+      document.getElementById("tvTabBadge").textContent = tabName;
+      document.getElementById("mainTitle").textContent = `NSSI Press Shop Dispatch Plan vs Actual — ${tabName}`;
+      document.getElementById("connStatus").textContent = "Syncing Google Sheet...";
+      document.getElementById("connStatus").style.color = "#eab308";
+
+      try {
+        const table = await fetchGvizJsonp(tabName);
+        const matrix = gvizTableToMatrix(table);
+        buildPartsFromMatrix(matrix);
+        document.getElementById("connStatus").textContent = `Live Connected (${tabName})`;
+        document.getElementById("connStatus").style.color = "#22c55e";
+      } catch (err1) {
+        try {
+          const matrix = await fetchPublishedCsvFallback();
+          buildPartsFromMatrix(matrix);
+          document.getElementById("connStatus").textContent = "Live Connected (Published Sheet)";
+          document.getElementById("connStatus").style.color = "#22c55e";
+        } catch (err2) {
+          console.error("Failed to fetch Google Sheet:", err1, err2);
+          document.getElementById("connStatus").textContent = "Connection Error — Check Network";
+          document.getElementById("connStatus").style.color = "#ef4444";
+        }
+      }
+
+      populateCustomerDropdowns();
+      renderAllTables();
+    }
+
+    function gvizTableToMatrix(table) {
+      const matrix = [];
+      if (table.cols && table.cols.some(c => c && c.label)) {
+        matrix.push(table.cols.map(c => (c && c.label ? String(c.label).trim() : "")));
+      }
+      if (table.rows) {
+        table.rows.forEach(r => {
+          const rowArr = (r.c || []).map(cell => {
+            if (!cell || cell.v === null || cell.v === undefined) return "";
+            return cell.v;
+          });
+          matrix.push(rowArr);
+        });
+      }
+      return matrix;
+    }
+
+    function toNum(v) {
+      if (v === null || v === undefined || v === "") return 0;
+      const n = Number(String(v).replace(/,/g, "").trim());
+      return isNaN(n) ? 0 : n;
+    }
+
+    function buildPartsFromMatrix(matrix) {
+      allPartsData = [];
+      if (!matrix || matrix.length === 0) return;
+
+      let headerIdx = -1;
+      let colMap = {
+        cust: 1,
+        ptCode: 2,
+        partNo: 3,
+        partName: 4,
+        model: 5,
+        stock: 6,
+        spq: 7,
+        type: -1,
+        dayCols: {}
+      };
+
+      for (let r = 0; r < Math.min(15, matrix.length); r++) {
+        const row = matrix[r].map(c => String(c || "").toLowerCase().trim());
+        const hasPartCol = row.some(c => c.includes("part no") || c.includes("part number") || c.includes("part_no"));
+        const hasDay1 = row.some(c => c === "1" || c === "01" || c.startsWith("1-") || c.startsWith("01-"));
+
+        if (hasPartCol || hasDay1) {
+          headerIdx = r;
+          row.forEach((cell, idx) => {
+            if (cell.includes("cust")) colMap.cust = idx;
+            else if (cell.includes("pt") && cell.includes("code")) colMap.ptCode = idx;
+            else if (cell.includes("part no") || cell.includes("part number")) colMap.partNo = idx;
+            else if (cell.includes("part name") || cell.includes("description")) colMap.partName = idx;
+            else if (cell.includes("model")) colMap.model = idx;
+            else if (cell.includes("stock")) colMap.stock = idx;
+            else if (cell === "spq") colMap.spq = idx;
+            else if (cell.includes("plan / act") || cell.includes("plan/act") || cell === "type" || cell === "status") colMap.type = idx;
+
+            const dayMatch = cell.match(/^0?([1-9]|[12][0-9]|3[01])(?:|[-/])/);
+            if (dayMatch) {
+              const dNum = parseInt(dayMatch[1], 10);
+              if (!colMap.dayCols[dNum]) {
+                colMap.dayCols[dNum] = [];
+              }
+              colMap.dayCols[dNum].push(idx);
+            }
+          });
+          break;
+        }
+      }
+
+      if (Object.keys(colMap.dayCols).length === 0) {
+        const startDayCol = Math.max(colMap.spq + 1, 8);
+        for (let d = 1; d <= 31; d++) {
+          colMap.dayCols[d] = [startDayCol + (d - 1)];
+        }
+      }
+
+      const dataStart = headerIdx >= 0 ? headerIdx + 1 : 1;
+      let snoCounter = 1;
+      let lastCustomer = "";
+      let lastPtCode = "";
+      let lastPartNo = "";
+      let lastPartName = "";
+      let lastModel = "";
+      let lastStock = 0;
+      let lastSpq = 0;
+
+      for (let r = dataStart; r < matrix.length; r++) {
+        const row = matrix[r];
+        if (!row || row.length === 0) continue;
+
+        const rawCust = String(row[colMap.cust] || "").trim();
+        const rawPt   = String(row[colMap.ptCode] || "").trim();
+        const rawPNo  = String(row[colMap.partNo] || "").trim();
+        const rawPName= String(row[colMap.partName] || "").trim();
+        const rawModel= String(row[colMap.model] || "").trim();
+        const rawType = colMap.type >= 0 ? String(row[colMap.type] || "").toLowerCase().trim() : "";
+
+        const rowJoined = row.join(" ").toLowerCase();
+        if (rowJoined.includes("grand total") || rowJoined.includes("total plan")) continue;
+
+        const nextRow = matrix[r + 1] || [];
+        const nextPNo = String(nextRow[colMap.partNo] || "").trim();
+        const nextType = colMap.type >= 0 ? String(nextRow[colMap.type] || "").toLowerCase().trim() : "";
+
+        const isPairedNextRow =
+          (rawType.includes("plan") && nextType.includes("act")) ||
+          (rawPNo !== "" && nextPNo === "" && nextRow.some((v, ci) => ci >= 6 && toNum(v) > 0));
+
+        if (rawCust) lastCustomer = rawCust;
+        if (rawPt) lastPtCode = rawPt;
+        if (rawPNo) lastPartNo = rawPNo;
+        if (rawPName) lastPartName = rawPName;
+        if (rawModel) lastModel = rawModel;
+        if (row[colMap.stock] !== "" && row[colMap.stock] !== undefined) lastStock = toNum(row[colMap.stock]);
+        if (row[colMap.spq] !== "" && row[colMap.spq] !== undefined) lastSpq = toNum(row[colMap.spq]);
+
+        const effectivePartNo = rawPNo || lastPartNo;
+        if (!effectivePartNo) continue;
+
+        const days = {};
+        if (isPairedNextRow) {
+          for (let d = 1; d <= 31; d++) {
+            const cIdx = (colMap.dayCols[d] && colMap.dayCols[d][0] !== undefined) ? colMap.dayCols[d][0] : -1;
+            const pVal = cIdx >= 0 ? toNum(row[cIdx]) : 0;
+            const aVal = cIdx >= 0 ? toNum(nextRow[cIdx]) : 0;
+            days[d] = { plan: pVal, act: aVal };
+          }
+          r++;
+        } else {
+          for (let d = 1; d <= 31; d++) {
+            const cols = colMap.dayCols[d] || [];
+            const pVal = cols[0] !== undefined ? toNum(row[cols[0]]) : 0;
+            const aVal = cols[1] !== undefined ? toNum(row[cols[1]]) : 0;
+            days[d] = { plan: pVal, act: aVal };
+          }
+        }
+
+        allPartsData.push({
+          sno: snoCounter++,
+          customer: lastCustomer || "NSSI",
+          ptCode: lastPtCode,
+          partNumber: effectivePartNo,
+          partName: lastPartName || "-",
+          model: lastModel || "-",
+          stock: lastStock,
+          spq: lastSpq,
+          days
+        });
+      }
+    }
+
+    /* =========================================================================
+       6. CALCULATIONS & RENDERING
+       ========================================================================= */
+    function computePartMetrics(part) {
+      let monthPlan = 0, monthAct = 0;
+      for (let d = 1; d <= 31; d++) {
+        monthPlan += part.days[d].plan;
+        monthAct += part.days[d].act;
+      }
+      const yestPlan = part.days[yesterdayDayNum]?.plan || 0;
+      const yestAct = part.days[yesterdayDayNum]?.act || 0;
+      const todayPlan = part.days[activeDayNum]?.plan || 0;
+      const todayAct = part.days[activeDayNum]?.act || 0;
+      const dpPct = monthPlan > 0 ? Math.round((monthAct / monthPlan) * 100) : 100;
+      const prodReq = Math.max(0, monthPlan - monthAct - part.stock);
+      return { monthPlan, monthAct, yestPlan, yestAct, todayPlan, todayAct, dpPct, prodReq };
+    }
+
+    function populateCustomerDropdowns() {
+      const custs = [...new Set(allPartsData.map(p => p.customer))].sort();
+      ["filterCustomer", "matrixCustomerFilter"].forEach(id => {
+        const sel = document.getElementById(id);
+        const prev = sel.value;
+        sel.innerHTML = `<option value="ALL">-- All Customers (${custs.length}) --</option>`;
+        custs.forEach(c => {
+          sel.innerHTML += `<option value="${c}">${c}</option>`;
+        });
+        if (custs.includes(prev)) sel.value = prev;
+      });
+    }
+
+    function renderAllTables() {
+      renderSummary();
+      renderAllParts();
+      renderSupplyMatrix();
+    }
+
+    function renderSummary() {
+      const custMap = {};
+      let plannedCount = 0, prodNeedCount = 0, shortTodayCount = 0;
+      const modelsSet = new Set();
+
+      allPartsData.forEach(p => {
+        if (p.model && p.model !== "-") modelsSet.add(p.model);
+        const m = computePartMetrics(p);
+        if (m.monthPlan > 0) plannedCount++;
+        if (m.monthPlan > p.stock) prodNeedCount++;
+        if (p.stock < m.todayPlan) shortTodayCount++;
+
+        if (!custMap[p.customer]) {
+          custMap[p.customer] = { parts: 0, monthPlan: 0, monthAct: 0, yestPlan: 0, yestAct: 0, todayPlan: 0, todayAct: 0 };
+        }
+        const cm = custMap[p.customer];
+        cm.parts++;
+        cm.monthPlan += m.monthPlan;
+        cm.monthAct += m.monthAct;
+        cm.yestPlan += m.yestPlan;
+        cm.yestAct += m.yestAct;
+        cm.todayPlan += m.todayPlan;
+        cm.todayAct += m.todayAct;
+      });
+
+      document.getElementById("kpiCustomers").textContent = Object.keys(custMap).length;
+      document.getElementById("kpiParts").textContent = allPartsData.length;
+      document.getElementById("kpiModels").textContent = modelsSet.size;
+      document.getElementById("kpiPlanned").textContent = plannedCount;
+      document.getElementById("kpiProdReq").textContent = prodNeedCount;
+      document.getElementById("kpiShortToday").textContent = shortTodayCount;
+
+      const tbody = document.getElementById("customerSummaryBody");
+      tbody.innerHTML = "";
+      Object.entries(custMap).forEach(([cust, cm]) => {
+        const pct = cm.monthPlan > 0 ? Math.round((cm.monthAct / cm.monthPlan) * 100) : 100;
+        const cls = pct >= 100 ? "bg-green" : pct >= 85 ? "bg-yellow" : "bg-red";
+        tbody.innerHTML += `
+          <tr>
+            <td class="text-left"><strong>${cust}</strong></td>
+            <td>${cm.parts}</td>
+            <td>${cm.monthPlan.toLocaleString()}</td>
+            <td>${cm.monthAct.toLocaleString()}</td>
+            <td class="${cls}">${pct}%</td>
+            <td>${cm.yestPlan.toLocaleString()}</td>
+            <td>${cm.yestAct.toLocaleString()}</td>
+            <td>${cm.todayPlan.toLocaleString()}</td>
+            <td>${cm.todayAct.toLocaleString()}</td>
+          </tr>
+        `;
+      });
+    }
+
+    function renderAllParts() {
+      const custFilter = document.getElementById("filterCustomer").value;
+      const filtered = custFilter === "ALL" ? allPartsData : allPartsData.filter(p => p.customer === custFilter);
+      const tbody = document.getElementById("allPartsBody");
+      tbody.innerHTML = "";
+
+      filtered.forEach((p, idx) => {
+        const m = computePartMetrics(p);
+        const cls = m.dpPct >= 100 ? "bg-green" : m.dpPct >= 85 ? "bg-yellow" : "bg-red";
+        tbody.innerHTML += `
+          <tr>
+            <td>${idx + 1}</td>
+            <td class="text-left">${p.customer}</td>
+            <td>${p.ptCode}</td>
+            <td class="text-left"><strong>${p.partNumber}</strong></td>
+            <td class="text-left">${p.partName}</td>
+            <td class="text-left">${p.model}</td>
+            <td>${p.stock}</td>
+            <td>${p.spq}</td>
+            <td>${m.monthPlan}</td>
+            <td>${m.monthAct}</td>
+            <td class="${cls}">${m.dpPct}%</td>
+            <td>${m.yestPlan}</td>
+            <td>${m.yestAct}</td>
+            <td>${m.todayPlan}</td>
+            <td>${m.todayAct}</td>
+            <td>${m.prodReq}</td>
+          </tr>
+        `;
+      });
+    }
+
+    /* =========================================================================
+       7. SUPPLY MATRIX (1-31) — ONE ROW PER PART + PLAN/ACT SUMMARY + SINGLE QTY PER DATE
+       ========================================================================= */
+    function getFilteredMatrixData() {
+      const custFilter = document.getElementById("matrixCustomerFilter").value;
+      return custFilter === "ALL" ? allPartsData : allPartsData.filter(p => p.customer === custFilter);
+    }
+
+    function renderSupplyMatrix() {
+      const data = getFilteredMatrixData();
+      const totalRows = data.length;
+      const effectiveSize = pageSize >= 9999 ? Math.max(1, totalRows) : pageSize;
+      const totalPages = Math.max(1, Math.ceil(totalRows / effectiveSize));
+
+      if (matrixPage >= totalPages) matrixPage = 0;
+      const startIdx = matrixPage * effectiveSize;
+      const endIdx = Math.min(startIdx + effectiveSize, totalRows);
+      const slice = data.slice(startIdx, endIdx);
+
+      const labelText = totalRows === 0
+        ? "No rows loaded"
+        : `Showing Rows ${startIdx + 1}–${endIdx} of ${totalRows} (Slide ${matrixPage + 1}/${totalPages})`;
+      document.getElementById("tvRangeBadge").textContent = labelText;
+      document.getElementById("normalRangeBadge").textContent = labelText;
+
+      const thead = document.getElementById("supplyMatrixHead");
+      let headHtml = `
+        <tr>
+          <th class="col-sno">#</th>
+          <th class="col-cust text-left">Cust</th>
+          <th class="col-partno text-left">Part No</th>
+          <th class="col-partname text-left">Part Name</th>
+          <th class="col-model text-left">Model</th>
+          <th class="col-tot">Plan/Act</th>
+      `;
+      for (let d = 1; d <= 31; d++) {
+        const isToday = d === activeDayNum;
+        headHtml += `<th class="col-day" style="${isToday ? 'background:#0284c7;color:#fff;' : ''}">${d}</th>`;
+      }
+      headHtml += `</tr>`;
+      thead.innerHTML = headHtml;
+
+      const tbody = document.getElementById("supplyMatrixBody");
+      let bodyHtml = "";
+
+      slice.forEach((p, idx) => {
+        const m = computePartMetrics(p);
+        const totCls = m.monthPlan === 0 ? "" : (m.monthAct >= m.monthPlan ? "bg-green" : "bg-yellow");
+        bodyHtml += `
+          <tr>
+            <td class="col-sno">${startIdx + idx + 1}</td>
+            <td class="col-cust text-left">${p.customer}</td>
+            <td class="col-partno text-left" title="${p.partNumber}"><strong>${p.partNumber}</strong></td>
+            <td class="col-partname text-left" title="${p.partName}">${p.partName}</td>
+            <td class="col-model text-left" title="${p.model}">${p.model}</td>
+            <td class="col-tot ${totCls}">${m.monthPlan}/${m.monthAct}</td>
+        `;
+
+        for (let d = 1; d <= 31; d++) {
+          const cell = p.days[d] || { plan: 0, act: 0 };
+          let cellText = "-";
+          let cellClass = "";
+
+          if (cell.plan > 0 || cell.act > 0) {
+            if (d < activeDayNum) {
+              cellText = cell.act > 0 ? `${cell.act}` : "0";
+              if (cell.act >= cell.plan && cell.plan > 0) {
+                cellClass = "bg-green";
+              } else if (cell.plan > 0 && cell.act < cell.plan) {
+                cellClass = "bg-red";
+              }
+            } else if (d === activeDayNum) {
+              cellText = cell.act > 0 ? `${cell.act}` : `${cell.plan}`;
+              if (cell.act >= cell.plan && cell.plan > 0) {
+                cellClass = "bg-green";
+              } else if (cell.plan > 0) {
+                cellClass = cell.act > 0 ? "bg-yellow" : "bg-red";
+              }
+            } else {
+              cellText = cell.plan > 0 ? `${cell.plan}` : "-";
+            }
+          }
+
+          const todayBorder = (d === activeDayNum) ? "border-left:1.5px solid #38bdf8;border-right:1.5px solid #38bdf8;" : "";
+          bodyHtml += `<td class="col-day ${cellClass}" style="${todayBorder}" title="Day ${d} | Plan: ${cell.plan}, Act: ${cell.act}">${cellText}</td>`;
+        }
+
+        bodyHtml += `</tr>`;
+      });
+
+      tbody.innerHTML = bodyHtml;
+    }
+
+    function nextMatrixPage() {
+      const totalRows = getFilteredMatrixData().length;
+      const effectiveSize = pageSize >= 9999 ? Math.max(1, totalRows) : pageSize;
+      const totalPages = Math.max(1, Math.ceil(totalRows / effectiveSize));
+      matrixPage = (matrixPage + 1) % totalPages;
+      rotationElapsed = 0;
+      renderSupplyMatrix();
+    }
+
+    function prevMatrixPage() {
+      const totalRows = getFilteredMatrixData().length;
+      const effectiveSize = pageSize >= 9999 ? Math.max(1, totalRows) : pageSize;
+      const totalPages = Math.max(1, Math.ceil(totalRows / effectiveSize));
+      matrixPage = (matrixPage - 1 + totalPages) % totalPages;
+      rotationElapsed = 0;
+      renderSupplyMatrix();
+    }
+
+    function resetAndRenderMatrix() {
+      matrixPage = 0;
+      rotationElapsed = 0;
+      renderSupplyMatrix();
+    }
+
+    function updatePageSize() {
+      pageSize = Number(document.getElementById("pageSizeSelect").value) || 60;
+      resetAndRenderMatrix();
+    }
+
+    /* =========================================================================
+       8. TV PRESENTATION MODE & AUTO-ROTATION TIMER
+       ========================================================================= */
+    function switchTab(tabName) {
+      currentTab = tabName;
+      ["summary", "parts", "matrix"].forEach(t => {
+        document.getElementById(`tab-${t}`).classList.toggle("active", t === tabName);
+        document.getElementById(`view-${t}`).classList.toggle("active", t === tabName);
+      });
+    }
+
+    function enterTVMode() {
+      isTVMode = true;
+      switchTab("matrix");
+      document.body.classList.add("tv-mode");
+      rotationElapsed = 0;
+      renderSupplyMatrix();
+      if (document.documentElement.requestFullscreen) {
+        document.documentElement.requestFullscreen().catch(() => {});
+      }
+    }
+
+    function exitTVMode() {
+      isTVMode = false;
+      document.body.classList.remove("tv-mode");
+      if (document.fullscreenElement && document.exitFullscreen) {
+        document.exitFullscreen().catch(() => {});
+      }
+    }
+
+    document.addEventListener("fullscreenchange", () => {
+      if (!document.fullscreenElement && isTVMode) {
+        document.body.classList.remove("tv-mode");
+        isTVMode = false;
+      }
+    });
+
+    function setRotation(sec) {
+      rotationSeconds = sec;
+      isPaused = (sec === 0);
+      rotationElapsed = 0;
+      ["rot-10", "rot-15", "rot-30", "rot-60", "rot-pause"].forEach(id => {
+        document.getElementById(id).classList.remove("active");
+      });
+      if (sec === 0) {
+        document.getElementById("rot-pause").classList.add("active");
+      } else {
+        document.getElementById(`rot-${sec}`).classList.add("active");
+      }
+      updatePauseButtonText();
+    }
+
+    function toggleTVPause() {
+      isPaused = !isPaused;
+      updatePauseButtonText();
+    }
+
+    function updatePauseButtonText() {
+      const btn = document.getElementById("tvPauseBtn");
+      if (btn) btn.textContent = isPaused ? "▶ Resume" : "⏸ Pause";
+    }
+
+    // 250ms ticker for smooth TV progress bar and automatic batch rotation (1-60, 61-120...)
+    setInterval(() => {
+      if (isPaused || rotationSeconds <= 0) return;
+
+      if (isTVMode || currentTab === "matrix") {
+        rotationElapsed += 0.25;
+        const pct = Math.min(100, (rotationElapsed / rotationSeconds) * 100);
+        const fill = document.getElementById("tvProgressFill");
+        if (fill) fill.style.width = `${pct}%`;
+
+        if (rotationElapsed >= rotationSeconds) {
+          rotationElapsed = 0;
+          nextMatrixPage();
+        }
+      }
+    }, 250);
+
+    // Auto-refresh Google Sheet every 5 minutes
+    setInterval(loadSheetData, 5 * 60 * 1000);
+
+    /* =========================================================================
+       9. CSV EXPORT HELPER
+       ========================================================================= */
+    function exportTableCSV(tableId, filename) {
+      const table = document.getElementById(tableId);
+      const rows = Array.from(table.querySelectorAll("tr"));
+      const csv = rows.map(r =>
+        Array.from(r.querySelectorAll("th, td"))
+          .map(cell => `"${cell.textContent.replace(/"/g, '""').trim()}"`)
+          .join(",")
+      ).join("\n");
+
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(blob);
+      link.download = filename;
+      link.click();
+    }
+
+    // Initialize Dashboard
+    setAutoMonthTab();
+    loadSheetData();
+  </script>
+</body>
+</html>
