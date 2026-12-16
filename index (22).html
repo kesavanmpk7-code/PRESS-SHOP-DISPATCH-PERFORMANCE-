@@ -1,0 +1,1242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>NSSI Press Shop Dispatch Plan vs Actual — Auto-Month TV & Mobile Dashboard</title>
+<style>
+  :root {
+    --bg: #0b1120;
+    --panel: #111827;
+    --panel-alt: #1e293b;
+    --border: #334155;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --green: #22c55e;
+    --green-bg: rgba(34, 197, 94, 0.16);
+    --amber: #f59e0b;
+    --amber-bg: rgba(245, 158, 11, 0.16);
+    --red: #ef4444;
+    --red-bg: rgba(239, 68, 68, 0.18);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.35;
+  }
+
+  /* Login Overlay */
+  #loginOverlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(11, 17, 32, 0.96);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 9999;
+  }
+  .login-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 28px;
+    width: 100%;
+    max-width: 380px;
+    box-shadow: 0 20px 40px rgba(0,0,0,0.5);
+  }
+  .login-card h2 { font-size: 1.25rem; margin-bottom: 4px; color: var(--accent); }
+  .login-card p { color: var(--muted); font-size: 0.85rem; margin-bottom: 16px; }
+  .login-card input {
+    width: 100%;
+    padding: 10px 12px;
+    margin-bottom: 12px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--text);
+    font-size: 0.95rem;
+  }
+  .login-card button {
+    width: 100%;
+    padding: 10px;
+    border: none;
+    border-radius: 8px;
+    background: var(--accent);
+    color: #0f172a;
+    font-weight: 700;
+    cursor: pointer;
+    font-size: 0.95rem;
+  }
+  .login-error {
+    color: var(--red);
+    font-size: 0.85rem;
+    margin-bottom: 10px;
+    display: none;
+  }
+
+  /* Header & Controls */
+  header {
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    padding: 10px 16px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .header-title h1 { font-size: 1.15rem; font-weight: 700; color: var(--accent); }
+  .header-meta { font-size: 0.8rem; color: var(--muted); margin-top: 2px; }
+  .header-meta strong { color: var(--text); }
+  .header-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  .clock-badge {
+    background: var(--panel-alt);
+    border: 1px solid var(--border);
+    padding: 5px 10px;
+    border-radius: 6px;
+    font-family: monospace;
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: var(--accent);
+  }
+  select, button.btn {
+    background: var(--panel-alt);
+    color: var(--text);
+    border: 1px solid var(--border);
+    padding: 6px 10px;
+    border-radius: 6px;
+    font-size: 0.8rem;
+    cursor: pointer;
+    font-weight: 600;
+  }
+  button.btn:hover, select:hover { border-color: var(--accent); }
+  button.btn.active {
+    background: var(--accent);
+    color: #0f172a;
+    border-color: var(--accent);
+  }
+  button.btn-danger { border-color: var(--red); color: #fca5a5; }
+  button.btn-tv {
+    background: linear-gradient(135deg, #0284c7, #2563eb);
+    border-color: #38bdf8;
+    color: #fff;
+  }
+
+  /* Navigation Tabs */
+  .nav-bar {
+    background: #0f172a;
+    border-bottom: 1px solid var(--border);
+    padding: 8px 16px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+  .tab-btn {
+    padding: 7px 14px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--panel);
+    color: var(--muted);
+    font-weight: 600;
+    font-size: 0.85rem;
+    cursor: pointer;
+  }
+  .tab-btn.active {
+    background: var(--accent);
+    color: #0f172a;
+    border-color: var(--accent);
+  }
+  .rotate-controls {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-wrap: wrap;
+  }
+
+  /* Main Container */
+  main { padding: 14px 16px; }
+  .section-view { display: none; }
+  .section-view.active { display: block; }
+
+  /* KPI Cards */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .kpi-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 14px;
+    cursor: pointer;
+    transition: border-color 0.2s;
+  }
+  .kpi-card:hover { border-color: var(--accent); }
+  .kpi-title { font-size: 0.8rem; color: var(--muted); font-weight: 600; }
+  .kpi-val { font-size: 1.75rem; font-weight: 800; margin: 4px 0; color: var(--text); }
+  .kpi-sub { font-size: 0.75rem; color: var(--accent); }
+
+  /* Perf Row */
+  .perf-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+  .panel-box {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px;
+    margin-bottom: 14px;
+  }
+  .panel-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .panel-header h3 { font-size: 0.98rem; color: var(--accent); }
+  .stat-row { display: flex; justify-content: space-around; text-align: center; margin-top: 8px; }
+  .stat-item span { display: block; font-size: 0.78rem; color: var(--muted); }
+  .stat-item strong { font-size: 1.35rem; color: var(--text); }
+
+  /* Tables */
+  .table-wrap {
+    overflow-x: auto;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--panel);
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.8rem;
+  }
+  th, td {
+    padding: 6px 8px;
+    border-bottom: 1px solid var(--border);
+    border-right: 1px solid rgba(51, 65, 85, 0.5);
+    text-align: center;
+    white-space: nowrap;
+  }
+  th {
+    background: #1e293b;
+    color: #e2e8f0;
+    font-weight: 700;
+    position: sticky;
+    top: 0;
+    z-index: 2;
+  }
+  td.text-left, th.text-left { text-align: left; }
+  tr:hover td { background: rgba(56, 189, 248, 0.06); }
+
+  /* Badges & Colors */
+  .status-green { background: var(--green-bg); color: #86efac; font-weight: 700; }
+  .status-amber { background: var(--amber-bg); color: #fcd34d; font-weight: 700; }
+  .status-red { background: var(--red-bg); color: #fca5a5; font-weight: 700; }
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    font-size: 0.75rem;
+    align-items: center;
+  }
+  .legend span { padding: 3px 8px; border-radius: 4px; }
+
+  /* Supply Matrix Specific Styles (Single-Row Plan/Act + Part Name + Model) */
+  .matrix-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 10px;
+    background: var(--panel-alt);
+    padding: 8px 12px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+  }
+  .matrix-controls-group {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  .page-indicator {
+    background: rgba(56, 189, 248, 0.15);
+    border: 1px solid var(--accent);
+    color: var(--accent);
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-weight: 700;
+    font-size: 0.82rem;
+  }
+
+  .matrix-table {
+    font-size: 0.74rem;
+    table-layout: auto;
+  }
+  .matrix-table th, .matrix-table td {
+    padding: 4px 4px;
+    vertical-align: middle;
+  }
+  .matrix-table th.sticky-col, .matrix-table td.sticky-col {
+    position: sticky;
+    background: var(--panel);
+    z-index: 3;
+  }
+  .matrix-table th.sticky-col { background: #1e293b; z-index: 4; }
+  .col-sno { left: 0; min-width: 34px; }
+  .col-cust { left: 34px; min-width: 68px; }
+  .col-partno { left: 102px; min-width: 105px; }
+  .col-partname { left: 207px; min-width: 135px; max-width: 165px; overflow: hidden; text-overflow: ellipsis; }
+  .col-model { left: 342px; min-width: 72px; border-right: 2px solid var(--accent) !important; }
+
+  .pa-cell {
+    font-family: "Consolas", "Courier New", monospace;
+    font-weight: 700;
+    font-size: 0.73rem;
+    letter-spacing: -0.3px;
+    min-width: 44px;
+  }
+  .pa-plan { color: #cbd5e1; }
+  .pa-sep { color: var(--muted); margin: 0 1px; }
+  .pa-act { color: #fff; }
+  .pa-zero { color: #475569; font-weight: 400; }
+
+  /* TV Presentation Mode Fullscreen Overrides */
+  body.tv-mode {
+    overflow: hidden;
+    background: #050811;
+  }
+  body.tv-mode header,
+  body.tv-mode .nav-bar,
+  body.tv-mode #sec-summary,
+  body.tv-mode #sec-allparts {
+    display: none !important;
+  }
+  body.tv-mode #sec-matrix {
+    display: block !important;
+    position: fixed;
+    inset: 0;
+    z-index: 5000;
+    background: #050811;
+    padding: 6px 8px;
+    display: flex !important;
+    flex-direction: column;
+  }
+  body.tv-mode .panel-box {
+    margin: 0;
+    padding: 6px 8px;
+    border-radius: 6px;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+  }
+  body.tv-mode .panel-header {
+    margin-bottom: 4px;
+  }
+  body.tv-mode .panel-header h3 {
+    font-size: 1.05rem;
+  }
+  body.tv-mode .matrix-toolbar {
+    padding: 4px 8px;
+    margin-bottom: 4px;
+  }
+  body.tv-mode .table-wrap {
+    flex: 1;
+    overflow: auto;
+  }
+  body.tv-mode .matrix-table {
+    font-size: 0.72rem;
+  }
+  body.tv-mode .matrix-table th,
+  body.tv-mode .matrix-table td {
+    padding: 2.5px 3px;
+  }
+  body.tv-mode .pa-cell {
+    min-width: 36px;
+    font-size: 0.7rem;
+  }
+
+  /* Simple Bar Chart */
+  .bar-chart {
+    display: flex;
+    align-items: flex-end;
+    gap: 4px;
+    height: 160px;
+    padding-top: 18px;
+    border-bottom: 1px solid var(--border);
+  }
+  .bar-col {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    height: 100%;
+    justify-content: flex-end;
+  }
+  .bar-fill {
+    width: 100%;
+    max-width: 22px;
+    background: var(--accent);
+    border-radius: 3px 3px 0 0;
+    transition: height 0.3s;
+  }
+  .bar-lbl { font-size: 0.65rem; color: var(--muted); margin-top: 3px; }
+  .bar-val { font-size: 0.62rem; color: var(--text); margin-bottom: 2px; }
+
+  /* Modal */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.75);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 8000;
+  }
+  .modal-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    width: 92%;
+    max-width: 760px;
+    max-height: 82vh;
+    display: flex;
+    flex-direction: column;
+    padding: 16px;
+  }
+  .modal-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+  }
+  .modal-body { overflow-y: auto; }
+</style>
+</head>
+<body>
+
+<!-- Login Overlay (Hidden by default so dashboard opens directly; click Logout to test) -->
+<div id="loginOverlay" style="display:none;">
+  <div class="login-card">
+    <h2>NSSI Press Shop</h2>
+    <p>Dispatch Plan vs Actual Dashboard</p>
+    <div id="loginError" class="login-error">Invalid User ID or Password</div>
+    <input type="text" id="loginUser" placeholder="User ID (admin)" value="admin" />
+    <input type="password" id="loginPass" placeholder="Password (nssi123)" value="nssi123" />
+    <button onclick="handleLogin()">Login to Dashboard</button>
+  </div>
+</div>
+
+<!-- Header -->
+<header>
+  <div class="header-title">
+    <h1>NSSI Press Shop Dispatch Plan vs Actual — <span id="hdrSheet">DEC-26</span></h1>
+    <div class="header-meta">
+      Active Date: <strong id="hdrActiveDate">16-Dec-26</strong> |
+      Yesterday: <strong id="hdrYestDate">15-Dec-26</strong> |
+      Sheet Tab: <strong id="hdrTabName">DEC-26</strong> |
+      Status: <strong id="hdrStatus" style="color:var(--green);">Connected (Live)</strong>
+    </div>
+  </div>
+  <div class="header-actions">
+    <div class="clock-badge" id="liveClock">--:--:--</div>
+    <label style="font-size:0.78rem;color:var(--muted);"><strong>Month Sheet (Auto):</strong>
+      <select id="monthSelect" onchange="changeMonthSheet(this.value)">
+        <option value="DEC-26" selected>DEC-26</option>
+        <option value="NOV-26">NOV-26</option>
+        <option value="JAN-27">JAN-27</option>
+      </select>
+    </label>
+    <button class="btn" onclick="refreshData()">↻ Refresh Sheet</button>
+    <button class="btn btn-tv" onclick="enterTvPresentation()">📺 TV Supply Matrix View</button>
+    <button class="btn btn-danger" onclick="logout()">Logout</button>
+  </div>
+</header>
+
+<!-- Navigation & Tab Rotation -->
+<div class="nav-bar">
+  <div class="tabs">
+    <button class="tab-btn active" id="tab-summary" onclick="switchTab('summary')">1. Summary</button>
+    <button class="tab-btn" id="tab-allparts" onclick="switchTab('allparts')">2. All Parts Plan vs Act</button>
+    <button class="tab-btn" id="tab-matrix" onclick="switchTab('matrix')">3. Supply Matrix (1–31)</button>
+  </div>
+  <div class="rotate-controls">
+    <span style="font-size:0.76rem;color:var(--muted);">Tab Auto-Rotate:</span>
+    <button class="btn" id="rot-10" onclick="setTabRotation(10)">Rotate: 10s</button>
+    <button class="btn" id="rot-15" onclick="setTabRotation(15)">Rotate: 15s</button>
+    <button class="btn" id="rot-30" onclick="setTabRotation(30)">Rotate: 30s</button>
+    <button class="btn" id="rot-60" onclick="setTabRotation(60)">Rotate: 60s</button>
+    <button class="btn active" id="rot-0" onclick="setTabRotation(0)">Pause Rotation</button>
+  </div>
+</div>
+
+<main>
+  <!-- SECTION 1: SUMMARY -->
+  <section id="sec-summary" class="section-view active">
+    <div style="display:flex;justify-content:flex-end;margin-bottom:10px;">
+      <button class="btn" onclick="exportTableCSV('custSummaryTable', 'NSSI_Summary.csv')">⬇ Download Summary Excel</button>
+    </div>
+
+    <div class="kpi-grid">
+      <div class="kpi-card" onclick="openKpiModal('customers')">
+        <div class="kpi-title">1. No. of Customers</div>
+        <div class="kpi-val" id="kpiCustomers">0</div>
+        <div class="kpi-sub">Active Customers • Click for details →</div>
+      </div>
+      <div class="kpi-card" onclick="openKpiModal('parts')">
+        <div class="kpi-title">2. No. of Parts</div>
+        <div class="kpi-val" id="kpiParts">0</div>
+        <div class="kpi-sub">Total Master Parts • Click for details →</div>
+      </div>
+      <div class="kpi-card" onclick="openKpiModal('models')">
+        <div class="kpi-title">3. No. of Models</div>
+        <div class="kpi-val" id="kpiModels">0</div>
+        <div class="kpi-sub">Distinct Product Models • Click for details →</div>
+      </div>
+      <div class="kpi-card" onclick="openKpiModal('planned')">
+        <div class="kpi-title">4. Planned Parts (This Month)</div>
+        <div class="kpi-val" id="kpiPlanned">0</div>
+        <div class="kpi-sub">Parts with Monthly Plan &gt; 0 • Click for details →</div>
+      </div>
+      <div class="kpi-card" onclick="openKpiModal('prodreq')">
+        <div class="kpi-title">5. Parts Need Production</div>
+        <div class="kpi-val" id="kpiProdReq">0</div>
+        <div class="kpi-sub">Monthly Plan &gt; Current Stock • Click for details →</div>
+      </div>
+      <div class="kpi-card" onclick="openKpiModal('short')">
+        <div class="kpi-title">6. Short vs Today Dispatch Plan</div>
+        <div class="kpi-val" id="kpiShortToday">0</div>
+        <div class="kpi-sub">Current Stock &lt; Today Plan • Click for details →</div>
+      </div>
+    </div>
+
+    <div class="perf-grid">
+      <div class="panel-box">
+        <div class="panel-header"><h3>Today Plan vs Actual (<span id="lblTodayDate">16-Dec</span>)</h3></div>
+        <div class="stat-row">
+          <div class="stat-item"><span>Today Plan Qty</span><strong id="todayPlanQty">0</strong></div>
+          <div class="stat-item"><span>Today Actual Qty</span><strong id="todayActQty">0</strong></div>
+          <div class="stat-item"><span>Today DP %</span><strong id="todayDpPct" style="color:var(--green);">0%</strong></div>
+        </div>
+      </div>
+      <div class="panel-box">
+        <div class="panel-header"><h3>Yesterday Plan vs Actual (<span id="lblYestDate">15-Dec</span>)</h3></div>
+        <div class="stat-row">
+          <div class="stat-item"><span>Yesterday Plan Qty</span><strong id="yestPlanQty">0</strong></div>
+          <div class="stat-item"><span>Yesterday Actual Qty</span><strong id="yestActQty">0</strong></div>
+          <div class="stat-item"><span>Yesterday DP %</span><strong id="yestDpPct" style="color:var(--accent);">0%</strong></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel-box">
+      <div class="panel-header">
+        <h3>Customer-Wise Monthly &amp; YTM Delivery Percentage</h3>
+        <div>
+          <label style="font-size:0.8rem;color:var(--muted);"><strong>Select Customer:</strong>
+            <select id="summaryCustFilter" onchange="renderSummary()">
+              <option value="ALL">-- All Customers Combined --</option>
+            </select>
+          </label>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table id="custSummaryTable">
+          <thead>
+            <tr>
+              <th class="text-left">Customer</th>
+              <th>Forecast</th>
+              <th>Month Plan</th>
+              <th>Month Act</th>
+              <th>Monthly DP %</th>
+              <th>YTM Plan</th>
+              <th>YTM Act</th>
+              <th>YTM DP %</th>
+            </tr>
+          </thead>
+          <tbody id="custSummaryBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="panel-box">
+      <div class="panel-header"><h3>Day-Wise Delivery Percentage (1–31 Column Graph)</h3></div>
+      <div class="bar-chart" id="dayWiseChart"></div>
+    </div>
+  </section>
+
+  <!-- SECTION 2: ALL PARTS PLAN VS ACTUAL -->
+  <section id="sec-allparts" class="section-view">
+    <div class="panel-box">
+      <div class="panel-header">
+        <h3>All Parts — Monthly, Yesterday &amp; Today Plan vs Actual</h3>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+          <select id="apCustFilter" onchange="renderAllParts()">
+            <option value="ALL">-- All Customers --</option>
+          </select>
+          <select id="apPartFilter" onchange="renderAllParts()">
+            <option value="ALL">-- All Parts --</option>
+          </select>
+          <button class="btn" onclick="exportTableCSV('allPartsTable', 'NSSI_All_Parts.csv')">⬇ Download All Parts Excel</button>
+        </div>
+      </div>
+      <div class="legend" style="margin-bottom:10px;">
+        <span class="status-green">DP % ≥ 100% (Dispatched)</span>
+        <span class="status-amber">85–99% / Under Dispatched</span>
+        <span class="status-red">DP % &lt; 85% / Stock &lt; Today Plan</span>
+      </div>
+      <div class="table-wrap" style="max-height:68vh;">
+        <table id="allPartsTable">
+          <thead>
+            <tr>
+              <th>S.No</th>
+              <th class="text-left">Customer</th>
+              <th>PT Code</th>
+              <th class="text-left">Part Number</th>
+              <th class="text-left">Part Name</th>
+              <th>Model</th>
+              <th>Stock</th>
+              <th>SPQ</th>
+              <th>Month Plan</th>
+              <th>Month Act</th>
+              <th>DP %</th>
+              <th>Yest Plan</th>
+              <th>Yest Act</th>
+              <th>Today Plan</th>
+              <th>Today Act</th>
+              <th>Prod Req</th>
+            </tr>
+          </thead>
+          <tbody id="allPartsBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 3: SUPPLY MATRIX (TV PRESENTATION VIEW + SINGLE-ROW PLAN/ACT) -->
+  <section id="sec-matrix" class="section-view">
+    <div class="panel-box">
+      <div class="panel-header">
+        <div>
+          <h3>Supply Matrix (Day 1 to 31 — Single-Row Plan/Act TV View)</h3>
+          <span style="font-size:0.76rem;color:var(--muted);">Format: <strong>Plan / Actual</strong> in single row per part • Includes Part Name &amp; Model</span>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+          <button class="btn btn-tv" id="btnToggleTv" onclick="toggleTvPresentation()">📺 Enter TV Fullscreen View</button>
+          <button class="btn" onclick="exportTableCSV('supplyMatrixTable', 'NSSI_Supply_Matrix_1_31.csv')">⬇ Download Matrix Excel</button>
+        </div>
+      </div>
+
+      <!-- TV & Pagination Controls Toolbar -->
+      <div class="matrix-toolbar">
+        <div class="matrix-controls-group">
+          <label style="font-size:0.78rem;color:var(--muted);">Customer:
+            <select id="mxCustFilter" onchange="resetMatrixPageAndRender()">
+              <option value="ALL">-- All Customers --</option>
+            </select>
+          </label>
+          <label style="font-size:0.78rem;color:var(--muted);">Batch Size:
+            <select id="mxPageSize" onchange="resetMatrixPageAndRender()">
+              <option value="30">30 Parts / Screen (1–30, 31–60...)</option>
+              <option value="40">40 Parts / Screen (1–40, 41–80...)</option>
+              <option value="60" selected>60 Parts / Screen (1–60, 61–120...)</option>
+              <option value="ALL">All Parts (1–120+)</option>
+            </select>
+          </label>
+          <label style="font-size:0.78rem;color:var(--muted);">Jump Range:
+            <select id="mxRangeJump" onchange="jumpMatrixPage(parseInt(this.value, 10))"></select>
+          </label>
+          <button class="btn" onclick="prevMatrixPage()">◀ Prev</button>
+          <span class="page-indicator" id="mxPageBadge">Showing Parts 1 – 60 of 120 (Page 1/2)</span>
+          <button class="btn" onclick="nextMatrixPage()">Next ▶</button>
+        </div>
+
+        <div class="matrix-controls-group">
+          <span style="font-size:0.76rem;color:var(--muted);">TV Batch Auto-Rotate:</span>
+          <button class="btn" id="mxRot-10" onclick="setMatrixAutoRotate(10)">10s</button>
+          <button class="btn active" id="mxRot-15" onclick="setMatrixAutoRotate(15)">15s</button>
+          <button class="btn" id="mxRot-20" onclick="setMatrixAutoRotate(20)">20s</button>
+          <button class="btn" id="mxRot-30" onclick="setMatrixAutoRotate(30)">30s</button>
+          <button class="btn" id="mxRot-0" onclick="setMatrixAutoRotate(0)">Pause</button>
+        </div>
+      </div>
+
+      <div class="table-wrap" style="max-height:74vh;">
+        <table class="matrix-table" id="supplyMatrixTable">
+          <thead id="supplyMatrixHead"></thead>
+          <tbody id="supplyMatrixBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- Details Modal -->
+<div class="modal-backdrop" id="detailsModal">
+  <div class="modal-card">
+    <div class="modal-head">
+      <h3 id="modalTitle" style="color:var(--accent);">Details</h3>
+      <button class="btn" onclick="closeModal()">✕ Close</button>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+  </div>
+</div>
+
+<script>
+// =========================================================================
+// 1. SAMPLE DATA GENERATOR (120 Press Shop Parts across 6 Customers & 31 Days)
+//    Replace `loadSheetData()` fetch URL with your Google Apps Script / Sheet JSON endpoint
+// =========================================================================
+const CUSTOMERS = ["MSIL", "HMIL", "TML", "M&M", "KIA", "TOYOTA"];
+const MODELS = ["Swift", "Baleno", "Creta", "Venue", "Nexon", "Punch", "XUV700", "Seltos", "Innova"];
+const PART_NAMES = [
+  "REINF SIDE SILL INR", "BRKT FR BUMPER MTG", "PANEL DASH LOWER", "MBR FR FLOOR SIDE",
+  "REINF CTR PILLAR", "BRKT ENG MTG RH", "PANEL WHEELHOUSE INR", "CROSS MBR ROOF FR",
+  "GUSSET FR PILLAR LWR", "REINF COWL TOP", "BRKT EXHAUST HANGER", "PANEL RR FLOOR",
+  "REINF HINGE DOOR FR", "BRKT RADIATOR SUPT", "MEMBER TUNNEL CTR"
+];
+
+let partsData = [];
+let activeDay = 16; // e.g., 16th of the month
+
+function generateDemoData() {
+  const list = [];
+  for (let i = 1; i <= 120; i++) {
+    const cust = CUSTOMERS[(i - 1) % CUSTOMERS.length];
+    const model = MODELS[(i * 3) % MODELS.length];
+    const pName = PART_NAMES[(i - 1) % PART_NAMES.length] + " " + (i % 2 === 0 ? "RH" : "LH");
+    const ptCode = "PT" + String(1000 + i);
+    const partNo = `${cust.substring(0, 2)}-${71000 + i * 7}-${(i % 9) + 1}0`;
+    const spq = [20, 25, 40, 50, 60, 100][i % 6];
+
+    const days = [];
+    let monthPlan = 0;
+    let monthAct = 0;
+
+    for (let d = 1; d <= 31; d++) {
+      // Sundays (7, 14, 21, 28) mostly 0 plan
+      const isSunday = (d % 7 === 0);
+      const hasSchedule = !isSunday && ((i + d) % 2 === 0 || (i % 3 === 0));
+      const pQty = hasSchedule ? spq * ((i + d) % 4 + 1) : 0;
+
+      let aQty = 0;
+      if (d < activeDay && pQty > 0) {
+        // Past days: 85% to 100% achievement
+        const factor = ((i + d) % 7 === 0) ? 0.8 : 1.0;
+        aQty = Math.round((pQty * factor) / spq) * spq;
+      } else if (d === activeDay && pQty > 0) {
+        // Today: partial or full dispatch
+        const factor = (i % 3 === 0) ? 1.0 : (i % 3 === 1 ? 0.5 : 0);
+        aQty = Math.round((pQty * factor) / spq) * spq;
+      }
+
+      monthPlan += pQty;
+      monthAct += aQty;
+      days.push({ day: d, plan: pQty, act: aQty });
+    }
+
+    const stock = spq * ((i * 5) % 18);
+    const yestObj = days[activeDay - 2] || { plan: 0, act: 0 };
+    const todayObj = days[activeDay - 1] || { plan: 0, act: 0 };
+    const prodReq = Math.max(0, monthPlan - monthAct - stock);
+
+    list.push({
+      sno: i,
+      customer: cust,
+      ptCode,
+      partNumber: partNo,
+      partName: pName,
+      model,
+      stock,
+      spq,
+      monthPlan,
+      monthAct,
+      yestPlan: yestObj.plan,
+      yestAct: yestObj.act,
+      todayPlan: todayObj.plan,
+      todayAct: todayObj.act,
+      prodReq,
+      days
+    });
+  }
+  return list;
+}
+
+// =========================================================================
+// 2. CLOCK, LOGIN & SHEET CONTROLS
+// =========================================================================
+function updateClock() {
+  const now = new Date();
+  document.getElementById("liveClock").textContent = now.toTimeString().split(" ")[0];
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+function handleLogin() {
+  const u = document.getElementById("loginUser").value.trim();
+  const p = document.getElementById("loginPass").value.trim();
+  if (u && p) {
+    document.getElementById("loginOverlay").style.display = "none";
+    document.getElementById("loginError").style.display = "none";
+  } else {
+    document.getElementById("loginError").style.display = "block";
+  }
+}
+
+function logout() {
+  document.getElementById("loginOverlay").style.display = "flex";
+}
+
+function changeMonthSheet(sheetName) {
+  document.getElementById("hdrSheet").textContent = sheetName;
+  document.getElementById("hdrTabName").textContent = sheetName;
+  refreshData();
+}
+
+function refreshData() {
+  document.getElementById("hdrStatus").textContent = "Syncing...";
+  document.getElementById("hdrStatus").style.color = "var(--amber)";
+  setTimeout(() => {
+    partsData = generateDemoData();
+    populateFilters();
+    renderAll();
+    document.getElementById("hdrStatus").textContent = "Connected (Live)";
+    document.getElementById("hdrStatus").style.color = "var(--green)";
+  }, 200);
+}
+
+// =========================================================================
+// 3. TAB SWITCHING & TAB AUTO-ROTATION
+// =========================================================================
+let currentTab = "summary";
+let tabRotateTimer = null;
+
+function switchTab(tabId) {
+  currentTab = tabId;
+  ["summary", "allparts", "matrix"].forEach(id => {
+    document.getElementById("tab-" + id).classList.toggle("active", id === tabId);
+    document.getElementById("sec-" + id).classList.toggle("active", id === tabId);
+  });
+}
+
+function setTabRotation(seconds) {
+  if (tabRotateTimer) clearInterval(tabRotateTimer);
+  [10, 15, 30, 60, 0].forEach(s => {
+    const btn = document.getElementById("rot-" + s);
+    if (btn) btn.classList.toggle("active", s === seconds);
+  });
+  if (seconds > 0) {
+    const order = ["summary", "allparts", "matrix"];
+    tabRotateTimer = setInterval(() => {
+      const nextIdx = (order.indexOf(currentTab) + 1) % order.length;
+      switchTab(order[nextIdx]);
+    }, seconds * 1000);
+  }
+}
+
+// =========================================================================
+// 4. POPULATE DROPDOWNS
+// =========================================================================
+function populateFilters() {
+  const uniqueCusts = [...new Set(partsData.map(p => p.customer))];
+
+  ["summaryCustFilter", "apCustFilter", "mxCustFilter"].forEach(selId => {
+    const sel = document.getElementById(selId);
+    const prev = sel.value;
+    sel.innerHTML = `<option value="ALL">-- All Customers ${selId === 'summaryCustFilter' ? 'Combined ' : ''}--</option>`;
+    uniqueCusts.forEach(c => {
+      sel.innerHTML += `<option value="${c}">${c}</option>`;
+    });
+    if ([...sel.options].some(o => o.value === prev)) sel.value = prev;
+  });
+
+  const apPartSel = document.getElementById("apPartFilter");
+  apPartSel.innerHTML = `<option value="ALL">-- All Parts --</option>`;
+  partsData.forEach(p => {
+    apPartSel.innerHTML += `<option value="${p.partNumber}">${p.partNumber} — ${p.partName}</option>`;
+  });
+}
+
+// =========================================================================
+// 5. RENDER SUMMARY SECTION
+// =========================================================================
+function renderSummary() {
+  const uniqueCusts = new Set(partsData.map(p => p.customer));
+  const uniqueModels = new Set(partsData.map(p => p.model));
+  const plannedParts = partsData.filter(p => p.monthPlan > 0);
+  const needProdParts = partsData.filter(p => p.monthPlan > p.stock);
+  const shortTodayParts = partsData.filter(p => p.stock < p.todayPlan);
+
+  document.getElementById("kpiCustomers").textContent = uniqueCusts.size;
+  document.getElementById("kpiParts").textContent = partsData.length;
+  document.getElementById("kpiModels").textContent = uniqueModels.size;
+  document.getElementById("kpiPlanned").textContent = plannedParts.length;
+  document.getElementById("kpiProdReq").textContent = needProdParts.length;
+  document.getElementById("kpiShortToday").textContent = shortTodayParts.length;
+
+  const tPlan = partsData.reduce((s, p) => s + p.todayPlan, 0);
+  const tAct = partsData.reduce((s, p) => s + p.todayAct, 0);
+  const tPct = tPlan > 0 ? Math.round((tAct / tPlan) * 100) : 0;
+  document.getElementById("todayPlanQty").textContent = tPlan.toLocaleString();
+  document.getElementById("todayActQty").textContent = tAct.toLocaleString();
+  document.getElementById("todayDpPct").textContent = tPct + "%";
+
+  const yPlan = partsData.reduce((s, p) => s + p.yestPlan, 0);
+  const yAct = partsData.reduce((s, p) => s + p.yestAct, 0);
+  const yPct = yPlan > 0 ? Math.round((yAct / yPlan) * 100) : 0;
+  document.getElementById("yestPlanQty").textContent = yPlan.toLocaleString();
+  document.getElementById("yestActQty").textContent = yAct.toLocaleString();
+  document.getElementById("yestDpPct").textContent = yPct + "%";
+
+  // Customer summary table
+  const custFilter = document.getElementById("summaryCustFilter").value;
+  const tbody = document.getElementById("custSummaryBody");
+  tbody.innerHTML = "";
+
+  const custList = custFilter === "ALL" ? [...uniqueCusts] : [custFilter];
+  custList.forEach(c => {
+    const rows = partsData.filter(p => p.customer === c);
+    const mPlan = rows.reduce((s, p) => s + p.monthPlan, 0);
+    const mAct = rows.reduce((s, p) => s + p.monthAct, 0);
+    const forecast = Math.round(mPlan * 1.05);
+    const mPct = mPlan > 0 ? ((mAct / mPlan) * 100).toFixed(1) : "0.0";
+    const ytmPlan = mPlan * 8;
+    const ytmAct = Math.round(mAct * 8.1);
+    const ytmPct = ytmPlan > 0 ? ((ytmAct / ytmPlan) * 100).toFixed(1) : "0.0";
+
+    tbody.innerHTML += `
+      <tr>
+        <td class="text-left"><strong>${c}</strong></td>
+        <td>${forecast.toLocaleString()}</td>
+        <td>${mPlan.toLocaleString()}</td>
+        <td>${mAct.toLocaleString()}</td>
+        <td class="${Number(mPct) >= 95 ? 'status-green' : 'status-amber'}">${mPct}%</td>
+        <td>${ytmPlan.toLocaleString()}</td>
+        <td>${ytmAct.toLocaleString()}</td>
+        <td class="status-green">${ytmPct}%</td>
+      </tr>
+    `;
+  });
+
+  // Day-Wise Bar Chart (1 to 31)
+  const chart = document.getElementById("dayWiseChart");
+  chart.innerHTML = "";
+  for (let d = 1; d <= 31; d++) {
+    let dPlan = 0, dAct = 0;
+    partsData.forEach(p => {
+      dPlan += p.days[d - 1].plan;
+      dAct += p.days[d - 1].act;
+    });
+    const pct = dPlan > 0 ? Math.min(100, Math.round((dAct / dPlan) * 100)) : 0;
+    const color = d > activeDay ? "#334155" : (pct >= 95 ? "var(--green)" : (pct >= 80 ? "var(--amber)" : "var(--red)"));
+    chart.innerHTML += `
+      <div class="bar-col" title="Day ${d}: Plan ${dPlan} | Act ${dAct} (${pct}%)">
+        <div class="bar-val">${d <= activeDay && dPlan > 0 ? pct + '%' : ''}</div>
+        <div class="bar-fill" style="height:${d <= activeDay ? Math.max(4, pct) : 4}%;background:${color};"></div>
+        <div class="bar-lbl">${d}</div>
+      </div>
+    `;
+  }
+}
+
+// =========================================================================
+// 6. RENDER ALL PARTS SECTION
+// =========================================================================
+function renderAllParts() {
+  const cFilter = document.getElementById("apCustFilter").value;
+  const pFilter = document.getElementById("apPartFilter").value;
+  const tbody = document.getElementById("allPartsBody");
+  tbody.innerHTML = "";
+
+  const filtered = partsData.filter(p =>
+    (cFilter === "ALL" || p.customer === cFilter) &&
+    (pFilter === "ALL" || p.partNumber === pFilter)
+  );
+
+  filtered.forEach((p, idx) => {
+    const dpPct = p.monthPlan > 0 ? Math.round((p.monthAct / p.monthPlan) * 100) : 100;
+    const cls = (dpPct < 85 || p.stock < p.todayPlan) ? "status-red" : (dpPct < 100 ? "status-amber" : "status-green");
+    tbody.innerHTML += `
+      <tr>
+        <td>${idx + 1}</td>
+        <td class="text-left"><strong>${p.customer}</strong></td>
+        <td>${p.ptCode}</td>
+        <td class="text-left">${p.partNumber}</td>
+        <td class="text-left">${p.partName}</td>
+        <td>${p.model}</td>
+        <td>${p.stock}</td>
+        <td>${p.spq}</td>
+        <td>${p.monthPlan}</td>
+        <td>${p.monthAct}</td>
+        <td class="${cls}">${dpPct}%</td>
+        <td>${p.yestPlan}</td>
+        <td>${p.yestAct}</td>
+        <td>${p.todayPlan}</td>
+        <td>${p.todayAct}</td>
+        <td><strong>${p.prodReq}</strong></td>
+      </tr>
+    `;
+  });
+}
+
+// =========================================================================
+// 7. RENDER SUPPLY MATRIX (SINGLE-ROW PLAN/ACT + PART NAME + MODEL + TV BATCH ROTATION)
+// =========================================================================
+let mxCurrentPage = 0;
+let mxRotateTimer = null;
+let mxRotateSec = 15;
+
+function getFilteredMatrixParts() {
+  const cFilter = document.getElementById("mxCustFilter").value;
+  return partsData.filter(p => cFilter === "ALL" || p.customer === cFilter);
+}
+
+function renderSupplyMatrix() {
+  const filtered = getFilteredMatrixParts();
+  const pageSizeVal = document.getElementById("mxPageSize").value;
+  const pageSize = pageSizeVal === "ALL" ? Math.max(1, filtered.length) : parseInt(pageSizeVal, 10);
+  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+
+  if (mxCurrentPage >= totalPages) mxCurrentPage = 0;
+  if (mxCurrentPage < 0) mxCurrentPage = totalPages - 1;
+
+  const startIdx = mxCurrentPage * pageSize;
+  const endIdx = Math.min(filtered.length, startIdx + pageSize);
+  const pageRows = filtered.slice(startIdx, endIdx);
+
+  // Update badge & Jump Range dropdown
+  document.getElementById("mxPageBadge").textContent =
+    `Showing Parts ${filtered.length ? startIdx + 1 : 0} – ${endIdx} of ${filtered.length} (Screen ${mxCurrentPage + 1}/${totalPages})`;
+
+  const jumpSel = document.getElementById("mxRangeJump");
+  jumpSel.innerHTML = "";
+  for (let pg = 0; pg < totalPages; pg++) {
+    const s = pg * pageSize + 1;
+    const e = Math.min(filtered.length, (pg + 1) * pageSize);
+    jumpSel.innerHTML += `<option value="${pg}" ${pg === mxCurrentPage ? 'selected' : ''}>Parts ${s} – ${e}</option>`;
+  }
+
+  // Build Table Header (S.No, Cust, Part No, Part Name, Model, Plan/Act Total, Days 1..31)
+  const thead = document.getElementById("supplyMatrixHead");
+  let headHtml = `<tr>
+    <th class="sticky-col col-sno">S.No</th>
+    <th class="sticky-col col-cust text-left">Cust</th>
+    <th class="sticky-col col-partno text-left">Part Number</th>
+    <th class="sticky-col col-partname text-left">Part Name</th>
+    <th class="sticky-col col-model">Model</th>
+    <th>Total<br><span style="font-size:0.65rem;font-weight:400;">Plan/Act</span></th>`;
+
+  for (let d = 1; d <= 31; d++) {
+    const isToday = d === activeDay;
+    headHtml += `<th style="${isToday ? 'background:#0369a1;color:#fff;' : ''}">${d}<br><span style="font-size:0.62rem;font-weight:400;">P/A</span></th>`;
+  }
+  headHtml += `</tr>`;
+  thead.innerHTML = headHtml;
+
+  // Build Table Rows (Single Row per Part: Plan/Act in same cell)
+  const tbody = document.getElementById("supplyMatrixBody");
+  let bodyHtml = "";
+
+  pageRows.forEach((p, idx) => {
+    const globalSno = startIdx + idx + 1;
+    const totCls = p.monthPlan === 0 ? "" : (p.monthAct >= p.monthPlan ? "status-green" : "status-amber");
+
+    bodyHtml += `<tr>
+      <td class="sticky-col col-sno">${globalSno}</td>
+      <td class="sticky-col col-cust text-left"><strong>${p.customer}</strong></td>
+      <td class="sticky-col col-partno text-left"><strong>${p.partNumber}</strong></td>
+      <td class="sticky-col col-partname text-left" title="${p.partName}">${p.partName}</td>
+      <td class="sticky-col col-model"><span style="background:#1e293b;padding:2px 5px;border-radius:4px;">${p.model}</span></td>
+      <td class="pa-cell ${totCls}"><span class="pa-plan">${p.monthPlan}</span><span class="pa-sep">/</span><span class="pa-act">${p.monthAct}</span></td>`;
+
+    for (let d = 1; d <= 31; d++) {
+      const cell = p.days[d - 1];
+      if (cell.plan === 0 && cell.act === 0) {
+        bodyHtml += `<td class="pa-cell pa-zero">0/0</td>`;
+      } else {
+        let cellCls = "";
+        if (d <= activeDay) {
+          if (cell.act >= cell.plan) cellCls = "status-green";
+          else if (cell.act > 0) cellCls = "status-amber";
+          else cellCls = "status-red";
+        }
+        bodyHtml += `<td class="pa-cell ${cellCls}"><span class="pa-plan">${cell.plan}</span><span class="pa-sep">/</span><span class="pa-act">${cell.act}</span></td>`;
+      }
+    }
+    bodyHtml += `</tr>`;
+  });
+
+  tbody.innerHTML = bodyHtml;
+}
+
+function resetMatrixPageAndRender() {
+  mxCurrentPage = 0;
+  renderSupplyMatrix();
+}
+
+function jumpMatrixPage(pageIdx) {
+  mxCurrentPage = pageIdx;
+  renderSupplyMatrix();
+}
+
+function nextMatrixPage() {
+  const filtered = getFilteredMatrixParts();
+  const pageSizeVal = document.getElementById("mxPageSize").value;
+  const pageSize = pageSizeVal === "ALL" ? Math.max(1, filtered.length) : parseInt(pageSizeVal, 10);
+  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+  mxCurrentPage = (mxCurrentPage + 1) % totalPages;
+  renderSupplyMatrix();
+}
+
+function prevMatrixPage() {
+  const filtered = getFilteredMatrixParts();
+  const pageSizeVal = document.getElementById("mxPageSize").value;
+  const pageSize = pageSizeVal === "ALL" ? Math.max(1, filtered.length) : parseInt(pageSizeVal, 10);
+  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+  mxCurrentPage = (mxCurrentPage - 1 + totalPages) % totalPages;
+  renderSupplyMatrix();
+}
+
+function setMatrixAutoRotate(seconds) {
+  mxRotateSec = seconds;
+  if (mxRotateTimer) clearInterval(mxRotateTimer);
+  [10, 15, 20, 30, 0].forEach(s => {
+    const btn = document.getElementById("mxRot-" + s);
+    if (btn) btn.classList.toggle("active", s === seconds);
+  });
+  if (seconds > 0) {
+    mxRotateTimer = setInterval(() => {
+      // Only auto-advance batches when user is viewing Supply Matrix or TV Mode
+      if (currentTab === "matrix" || document.body.classList.contains("tv-mode")) {
+        nextMatrixPage();
+      }
+    }, seconds * 1000);
+  }
+}
+
+// =========================================================================
+// 8. TV PRESENTATION MODE (FULLSCREEN + AUTO-ROTATE ALL PARTS 1-60, 61-120...)
+// =========================================================================
+function enterTvPresentation() {
+  switchTab("matrix");
+  document.body.classList.add("tv-mode");
+  document.getElementById("btnToggleTv").textContent = "✕ Exit TV Fullscreen View";
+  if (mxRotateSec === 0) setMatrixAutoRotate(15);
+  renderSupplyMatrix();
+  if (document.documentElement.requestFullscreen) {
+    document.documentElement.requestFullscreen().catch(() => {});
+  }
+}
+
+function exitTvPresentation() {
+  document.body.classList.remove("tv-mode");
+  document.getElementById("btnToggleTv").textContent = "📺 Enter TV Fullscreen View";
+  if (document.fullscreenElement && document.exitFullscreen) {
+    document.exitFullscreen().catch(() => {});
+  }
+}
+
+function toggleTvPresentation() {
+  if (document.body.classList.contains("tv-mode")) {
+    exitTvPresentation();
+  } else {
+    enterTvPresentation();
+  }
+}
+
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && document.body.classList.contains("tv-mode")) {
+    exitTvPresentation();
+  } else if (e.key === "ArrowRight" && (currentTab === "matrix" || document.body.classList.contains("tv-mode"))) {
+    nextMatrixPage();
+  } else if (e.key === "ArrowLeft" && (currentTab === "matrix" || document.body.classList.contains("tv-mode"))) {
+    prevMatrixPage();
+  }
+});
+
+// =========================================================================
+// 9. KPI DETAILS MODAL & CSV EXPORT
+// =========================================================================
+function openKpiModal(type) {
+  const modal = document.getElementById("detailsModal");
+  const title = document.getElementById("modalTitle");
+  const body = document.getElementById("modalBody");
+  let rows = [];
+
+  if (type === "prodreq") {
+    title.textContent = "Parts Need Production (Monthly Plan > Current Stock)";
+    rows = partsData.filter(p => p.monthPlan > p.stock);
+  } else if (type === "short") {
+    title.textContent = "Short vs Today Dispatch Plan (Stock < Today Plan)";
+    rows = partsData.filter(p => p.stock < p.todayPlan);
+  } else if (type === "planned") {
+    title.textContent = "Planned Parts This Month (Monthly Plan > 0)";
+    rows = partsData.filter(p => p.monthPlan > 0);
+  } else {
+    title.textContent = "Master Parts List (" + partsData.length + " Parts)";
+    rows = partsData;
+  }
+
+  let html = `<table><thead><tr><th>Cust</th><th>Part No</th><th>Part Name</th><th>Model</th><th>Stock</th><th>Month Plan</th><th>Today Plan</th></tr></thead><tbody>`;
+  rows.forEach(p => {
+    html += `<tr><td>${p.customer}</td><td>${p.partNumber}</td><td>${p.partName}</td><td>${p.model}</td><td>${p.stock}</td><td>${p.monthPlan}</td><td>${p.todayPlan}</td></tr>`;
+  });
+  html += `</tbody></table>`;
+  body.innerHTML = html;
+  modal.style.display = "flex";
+}
+
+function closeModal() {
+  document.getElementById("detailsModal").style.display = "none";
+}
+
+function exportTableCSV(tableId, filename) {
+  const table = document.getElementById(tableId);
+  let csv = [];
+  for (let row of table.rows) {
+    let cols = [];
+    for (let cell of row.cells) {
+      cols.push('"' + cell.innerText.replace(/\n/g, " ").replace(/"/g, '""').trim() + '"');
+    }
+    csv.push(cols.join(","));
+  }
+  const blob = new Blob([csv.join("\n")], { type: "text/csv;charset=utf-8;" });
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(blob);
+  link.download = filename;
+  link.click();
+}
+
+function renderAll() {
+  renderSummary();
+  renderAllParts();
+  renderSupplyMatrix();
+}
+
+// Initialize Dashboard
+partsData = generateDemoData();
+populateFilters();
+renderAll();
+setMatrixAutoRotate(15); // Auto-rotates Supply Matrix batches (1-60, 61-120...) every 15s
+</script>
+</body>
+</html>
